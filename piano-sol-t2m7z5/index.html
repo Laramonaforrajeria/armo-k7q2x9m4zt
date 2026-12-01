@@ -27,6 +27,8 @@ header#top{color:var(--perg);display:flex;align-items:center;gap:.6rem;padding:.
 #brand{font:700 1.35rem/1 Georgia,"Times New Roman",serif;letter-spacing:.14em;color:var(--oro)}
 #brand small{display:block;font:italic .7rem Georgia,serif;letter-spacing:.05em;color:#cdb892;margin-top:.2rem}
 header .sp{flex:1}
+.tbquick{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.1rem 0 .3rem}
+@media(max-width:700px){#brand small{display:none}.tbquick .btn{flex:1 1 0;padding:.4rem .3rem;font-size:.92rem}}
 #layout{display:grid;grid-template-columns:270px minmax(0,1fr) 310px;align-items:start}
 #side,#viewer{position:sticky;top:0;height:100vh;overflow:auto;background:#33200f;color:var(--perg);padding:.7rem}
 #viewer{background:#2f1d0e;border-left:2px solid #1f120a}
@@ -35,7 +37,7 @@ header .sp{flex:1}
 #list{list-style:none;margin:.5rem 0;padding:0}
 #list li{padding:.55rem .6rem;border-radius:7px;cursor:pointer;border:1px solid transparent;margin-bottom:.25rem}
 #list li:hover{background:#4a2f1c}
-#list li.sel{background:#5a3a22;border-color:var(--oro)}
+#list li{position:relative;padding-right:2.6rem}#list li .fv{position:absolute;right:.35rem;top:.35rem;background:none;border:0;font-size:1.35rem;line-height:1;cursor:pointer;color:#cdb892;padding:.25rem .4rem}#list li .fv.on{color:#ffc933}#favOnly.on{background:#ffc933;color:#2b1a0e}#list li.sel{background:#5a3a22;border-color:var(--oro)}
 #list li b{display:block;font-weight:600}
 #list li span{font-size:.78rem;color:#cdb892}
 .tag{display:inline-block;background:#1f120a;border-radius:4px;padding:0 .35rem;margin-right:.25rem;font-size:.72rem;color:var(--oro)}
@@ -156,16 +158,16 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
  <button class="btn" id="btnMenu" aria-label="Repertorio">☰ Repertorio</button>
  <div id="brand">ARMONIZADOR<small>atril silencioso para piano</small></div>
  <span class="sp"></span>
+ <button class="btn acc" id="btnFind">🔎 Buscar canción</button>
  <button class="btn acc" id="btnAdd">➕ Agregar Tema</button>
- <button class="btn acc" id="btnPaste" title="Pega lo último que copiaste y lo deja listo para guardar">📋 Pegar letra</button>
- <button class="btn" id="btnHelp" title="Ayuda, respaldo y reparación">🛠 Ayuda</button>
+ <button class="btn" id="btnHelp" title="Ayuda, respaldo y reparación" aria-label="Ayuda">🛠</button>
  
 </header>
 <div id="backdrop"></div>
 <div id="layout">
  <aside id="side">
   <h4>Repertorio</h4>
-  <input class="inp" id="flt" placeholder="Filtrar temas…" style="width:100%">
+  <div style="display:flex;gap:.4rem"><input class="inp" id="flt" placeholder="🔎 Buscar tema…" style="flex:1;min-width:0"><button class="btn sm" id="favOnly" title="Mostrar solo favoritas">☆ Favoritas</button></div>
   <ul id="list"></ul>
   <h4>Buscar letra con acordes</h4>
   <div class="srch">
@@ -181,6 +183,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
  </aside>
  <section id="main">
   <div class="toolbar wood" id="toolbar">
+   <div class="tbquick"><button class="btn" id="mFogon" title="Armonización automática, simple para cantar en el fogón">🔥 Fogón</button><button class="btn" id="mMaestro" title="Armonización completa">🎼 Maestro</button><button class="btn" id="btnClean">A4 · Vista limpia</button><button class="btn" id="mFav" title="Marcar como favorita">☆ Favorita</button></div>
    <button class="btn" id="tbToggle"><span>🎛 Herramientas</span><span id="tbKey"></span></button>
    <div class="tbbody">
     <div class="tbrow">
@@ -202,10 +205,6 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
     </div>
     <div class="tbrow">
      <div class="grp">
-      <button class="btn" id="mFogon">🔥 Fogón</button>
-      <button class="btn" id="mMaestro">🎼 Maestro</button>
-     </div>
-     <div class="grp">
       <button class="btn" id="fMinus">A-</button>
       <button class="btn" id="fPlus">A+</button>
      </div>
@@ -216,7 +215,6 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
      </div>
      <div class="grp">
       <button class="btn" id="btnEdit">✏️ Editar Letra / Acordes</button>
-      <button class="btn" id="btnClean">A4 · Vista limpia</button>
       <button class="btn dng" id="btnDel" title="Borrar tema">🗑</button>
      </div>
     </div>
@@ -238,7 +236,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
 <div id="toast"></div>
 
-<script id="seed" type="application/json">{"app":"CLARA","rev":1796136785514,"songs":[],"prefs":{"fs":18,"speed":30},"demo":false}</script>
+<script id="seed" type="application/json">{"app":"CLARA","rev":1796159979757,"songs":[],"prefs":{"fs":18,"speed":30},"demo":false}</script>
 <script>
 (function(){
 'use strict';
@@ -476,7 +474,10 @@ function spanishChords(line){
     const t=m[0];let out=null;
     if(NEUTRAL.test(t))out=t;
     else{const r=/^(DO|RE|MI|FA|SOL|LA|SI)(.*)$/.exec(t);if(r){const e=MP[r[1]]+r[2];if(isChordTok(e)){out=e+' '.repeat(t.length-e.length);n++;}}
-      else if(isChordTok(t)){out=t;n++;}}
+      else if(isChordTok(t)){out=t;n++;}
+      else if(/[()]/.test(t)){const pc=t.match(/\([^()]*\)|[^()]+/g)||[],cv=[];let ok=true;
+        pc.forEach(function(q){const w=q.replace(/[()]/g,'');if(!w)return;const r2=/^(DO|RE|MI|FA|SOL|LA|SI)(.*)$/.exec(w);const e=r2?MP[r2[1]]+r2[2]:w;if(isChordTok(e))cv.push(e);else ok=false;});
+        if(ok&&cv.length){let o=cv.join(' ');if(o.length<t.length)o+=' '.repeat(t.length-o.length);out=o;n+=cv.length;}}}
     if(out===null)return null;
     parts.push(line.slice(last,m.index)+out);last=m.index+t.length;
   }
@@ -742,16 +743,21 @@ function renderModel(model,n,fl){
 function renderList(){
   const f=($('#flt').value||'').toLowerCase();
   const ul=$('#list');ul.innerHTML='';
-  const arr=S.songs.slice().sort((a,b)=>a.title.localeCompare(b.title,'es'));
-  arr.filter(s=>(s.title+' '+s.author).toLowerCase().indexOf(f)>=0).forEach(s=>{
+  const fo=$('#favOnly');if(fo){fo.classList.toggle('on',!!S.favOnly);fo.textContent=(S.favOnly?'★':'☆')+' Favoritas';}
+  const cs=cur();const mf=$('#mFav');if(mf){mf.textContent=(cs&&cs.fav)?'★ Favorita':'☆ Favorita';mf.style.color=(cs&&cs.fav)?'#ffc933':'';}
+  const arr=S.songs.slice().sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||a.title.localeCompare(b.title,'es'));
+  const shown=arr.filter(s=>(!S.favOnly||s.fav)&&(s.title+' '+s.author).toLowerCase().indexOf(f)>=0);
+  shown.forEach(s=>{
     const li=document.createElement('li');li.className=s.id===S.sel?'sel':'';
     const ki=keyInfo(s,s.tr||0);
-    li.innerHTML='<b>'+esc(s.title||'(sin título)')+'</b><span>'+esc(s.author||'—')+'</span><br><span class="tag">'+esc(ki.name)+'</span><span class="tag">'+(s.mode==='maestro'?'Maestro':'Fogón')+'</span>'+(s.genre?'<span class="tag">'+esc(s.genre)+'</span>':'');
+    li.innerHTML='<b>'+esc(s.title||'(sin título)')+'</b><span>'+esc(s.author||'—')+'</span><br><span class="tag">'+esc(ki.name)+'</span><span class="tag">'+(s.mode==='maestro'?'Maestro':'Fogón')+'</span>'+(s.genre?'<span class="tag">'+esc(s.genre)+'</span>':'')+'<button class="fv'+(s.fav?' on':'')+'" title="Favorita">'+(s.fav?'★':'☆')+'</button>';
+    li.querySelector('.fv').addEventListener('click',e=>{e.stopPropagation();toggleFav(s.id);});
     li.addEventListener('click',()=>{selectSong(s.id);closeSide();});
     ul.appendChild(li);
   });
-  if(!arr.length)ul.innerHTML='<li style="cursor:default">Sin temas todavía.</li>';
+  if(!shown.length)ul.innerHTML='<li style="cursor:default">'+(arr.length?(S.favOnly&&!f?'Todavía no marcaste favoritas: tocá la ☆ de un tema.':'No hay temas con ese nombre.'):'Sin temas todavía.')+'</li>';
 }
+function toggleFav(id){const s=S.songs.find(x=>x.id===id);if(!s)return;s.fav=!s.fav;s.upd=Date.now();save();renderList();}
 function selectSong(id){
   S.sel=id;const s=cur();if(!s)return;
   S.tr=mod12(s.tr||0);S.mode=s.mode==='maestro'?'maestro':'fogon';S.pin=null;
@@ -769,7 +775,7 @@ function renderSong(){
   const sm=songModel(s,S.mode);
   $('#sheet').style.setProperty('--fs',S.prefs.fs+'px');
   $('#sheet').innerHTML=renderModel(sm.model,S.tr,ki.fl);
-  $('#head').innerHTML='<h1>'+esc(s.title||'(sin título)')+'</h1><div class="meta">'+esc(s.author||'Autor sin cargar')+(s.genre?' · '+esc(s.genre):'')+(s.meter?' · '+esc(s.meter):'')+' · <b>'+(S.mode==='maestro'?'Versión Maestro':'Versión Fogón')+'</b>'+(sm.auto?' <i>(armonización automática: tocá ✏️ para fijarla a tu gusto)</i>':'')+'</div>';
+  $('#head').innerHTML='<h1>'+esc(s.title||'(sin título)')+'</h1><div class="meta">'+esc(s.author||'Autor sin cargar')+(s.genre?' · '+esc(s.genre):'')+(s.meter?' · '+esc(s.meter):'')+' · <b>'+(S.mode==='maestro'?'Versión Maestro':'Versión Fogón')+'</b>'+'</div>';
   $('#keyShow').innerHTML=esc(ki.name)+'<i>orig. '+esc(ki.orig)+'</i>';
   $('#tbKey').textContent='Tono '+ki.name;
   const sel=$('#keySel');const names=ki.minor?KMIN:KMAJ;
@@ -896,7 +902,7 @@ function closeSide(){$('#side').classList.remove('open');$('#backdrop').classLis
 function bind(){
   on('#btnMenu','click',()=>{$('#side').classList.add('open');$('#backdrop').classList.add('on');});
   on('#backdrop','click',closeSide);
-  on('#flt','input',renderList);
+  on('#flt','input',renderList);on('#favOnly','click',()=>{S.favOnly=!S.favOnly;renderList();});on('#mFav','click',()=>{const c=cur();if(c)toggleFav(c.id);});
   on('#btnAdd','click',()=>openEditor(true));
   on('#btnEdit','click',()=>openEditor(false));
   on('#modal','mousedown',e=>{if(e.target.id==='modal')closeModal();});
@@ -1001,10 +1007,82 @@ function helpInfo(){
   const rows=[['Versión',APPVER],['Tipo',APP==='CLARA'?'Versión limpia':'Completa'],['Se abre como',mode],['Temas guardados',String(S.songs.length)],['Guarda datos',storageTest()?'sí ✔':'NO ✖ (¿modo privado?)'],['Internet',navigator.onLine?'conectado':'sin internet']];
   return '<div class="st">'+rows.map(x=>'<b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span>').join('')+'</div>';
 }
+function bmRun(B){
+ var ps=[].slice.call(document.querySelectorAll('pre,div,p,td')).filter(function(e){var w='';try{w=getComputedStyle(e).whiteSpace}catch(x){}return w.indexOf('pre')===0&&(e.innerText||'').length>30});
+ ps=ps.filter(function(e){return !ps.some(function(o){return o!==e&&o.contains(e)})});
+ if(!ps.length){alert('No encontré la letra en esta página. Abrí una canción con acordes. Si estás en Chrome del celu, probá: menú ⋮ y tildá «Sitio para computadoras», y volvé a tocar el favorito.');return}
+ var h=document.querySelector('h1'),l=h?h.innerText.split('\n').map(function(s){return s.trim()}).filter(Boolean):[],
+ t=l[0]||(document.title||'').split(':')[0].trim(),a=l[1]||'',
+ x='{title: '+t+'}\n'+(a?'{artist: '+a+'}\n':'')+ps.map(function(e){return e.innerText}).join('\n');
+ location.href=B+'#import='+encodeURIComponent(x)
+}
+function bmCode(){return 'javascript:('+bmRun.toString().replace(/\s*\n\s*/g,' ')+')('+JSON.stringify(location.origin+location.pathname)+');';}
+function openBm(){
+  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+  let h='<div class="hlp"><h2>🔖 Traer la letra desde LaCuerda / Cifra Club</h2>';
+  h+='<p class="hint">Estas páginas no te dejan copiar la letra en el celular. Esto lo resuelve: guardás <b>un botón especial</b> una sola vez, y después, con la canción abierta, lo tocás y la letra viene sola a esta app.</p>';
+  h+='<h3>Paso 1 · Una sola vez</h3><div class="rowb"><button class="btn acc" id="bBm">📋 Copiar el código del botón</button></div>';
+  if(ios){
+    h+='<ol class="hint"><li>Tocá «Copiar el código» (arriba).</li><li>En <b>Safari</b> abrí cualquier página. Tocá el botón <b>Compartir</b> (cuadradito con flecha) → «Añadir marcador» → Guardar.</li><li>Tocá el ícono del <b>libro</b> (Marcadores) → «Editar» → tocá el marcador que guardaste.</li><li>En <b>Nombre</b> escribí <b>Traer letra</b>. En <b>Dirección</b> borrá todo y pegá el código. Tocá OK y Listo.</li></ol>';
+    h+='<h3>Paso 2 · Cada vez que quieras una canción</h3><ol class="hint"><li>Abrí la canción en LaCuerda o Cifra Club (en Safari).</li><li>Tocá el ícono del <b>libro</b> (Marcadores) y tocá <b>Traer letra</b>.</li><li>Te lleva a esta app con la letra lista. Revisá el título y tocá <b>Guardar</b>.</li></ol>';
+  }else{
+    h+='<ol class="hint"><li>Tocá «Copiar el código» (arriba).</li><li>En <b>Chrome</b> abrí cualquier página. Tocá ⋮ (arriba a la derecha) y la estrellita ☆ para guardarla en favoritos.</li><li>Abajo aparece «Guardado» con la opción <b>Editar</b>: tocala. (Si no aparece: ⋮ → Favoritos → ⋮ al lado del que guardaste → Editar.)</li><li>En <b>Nombre</b> escribí <b>Traer letra</b>. En <b>URL</b> borrá todo y pegá el código. Tocá la tilde ✓ para guardar.</li></ol>';
+    h+='<h3>Paso 2 · Cada vez que quieras una canción</h3><ol class="hint"><li>Abrí la canción en LaCuerda o Cifra Club (en Chrome).</li><li>Tocá la barra de direcciones de arriba, escribí <b>Traer</b> y tocá el favorito <b>Traer letra</b> (tiene una estrellita) en la lista que aparece.</li><li>Te lleva a esta app con la letra lista. Revisá el título y tocá <b>Guardar</b>.</li></ol>';
+    h+='<p class="hint"><b>Si dice «No encontré la letra»:</b> en la página de la canción tocá ⋮ y tildá «Sitio para computadoras». Después volvé a escribir «Traer» en la barra y tocá el favorito.</p>';
+  }
+  h+='<div class="rowb"><button class="btn" id="bClose">Cerrar</button></div></div>';
+  openModal(h);
+  on('#bBm','click',()=>copyText(bmCode(),'✔ Código copiado. Seguí el paso 1.'));
+  on('#bClose','click',closeModal);
+}
+const WKR='https://armo-lector.mlgoetzinger.workers.dev/';
+function tabOnly(t){const L=String(t||'').split('\n').filter(l=>l.trim());if(!L.length)return true;const T=L.filter(l=>/-{3,}/.test(l)&&/\|/.test(l)).length;return T/L.length>.5;}
+function openFind(){
+  const q0=($('#qExt')&&$('#qExt').value)||'';
+  let h='<div class="hlp"><h2>🔎 Buscar canción</h2>';
+  h+='<div class="rowb" style="flex-wrap:nowrap;gap:.4rem"><input class="inp" id="fq" placeholder="Título o artista…" autocomplete="off" enterkeyhint="search" style="flex:1;min-width:0;font-size:1.05rem" value="'+esc(q0)+'"><button class="btn acc" id="fGo" style="font-size:1.05rem">Buscar</button></div>';
+  h+='<p class="hint" id="fst" style="margin:.5rem 0">Escribí y tocá Buscar. Elegís la canción y se carga sola.</p><div id="fres"></div>';
+  h+='<details style="margin-top:.7rem"><summary>¿No está? Buscar en otras páginas</summary><div class="rowb" id="fbtns" style="margin:.6rem 0"></div><p class="hint">Si la copiás de ahí, usá tu favorito <b>Traer letra</b>.</p><div class="rowb"><button class="btn" id="fGuide">🔖 Cómo se arma «Traer letra»</button></div></details>';
+  h+='<div class="rowb" style="margin-top:.6rem"><button class="btn" id="fClose">Cerrar</button></div></div>';
+  openModal(h);
+  const st=t=>{const e=$('#fst');if(e)e.textContent=t;};
+  const doSearch=()=>{
+    const v=(($('#fq')||{}).value||'').trim();if(!v){toast('Escribí qué buscar.');return;}
+    if($('#qExt'))$('#qExt').value=v;
+    st('Buscando…');const box=$('#fres');if(box)box.innerHTML='';
+    fetch(WKR+'?q='+encodeURIComponent(v)).then(r=>r.json()).then(d=>{
+      const bx=$('#fres');if(!bx)return;
+      if(!d.ok||!d.r||!d.r.length){st('No encontré nada. Probá con menos palabras (solo el título) o buscá en otras páginas, abajo.');return;}
+      st('Tocá la canción que querés:');
+      d.r.forEach(x=>{const b=document.createElement('button');b.className='btn';b.style.cssText='display:block;width:100%;text-align:left;margin:.3rem 0;padding:.6rem .8rem';b.innerHTML='<b>'+esc(x.t)+'</b><br><span style="opacity:.75;font-size:.85em">'+esc(x.a)+'</span>';b.addEventListener('click',()=>pick(x));bx.appendChild(b);});
+    }).catch(()=>st('No pude conectarme. Revisá tu internet y probá de nuevo.'));
+  };
+  const pick=x=>{
+    st('Trayendo la letra…');
+    fetch(WKR+'?u='+encodeURIComponent(x.u)).then(r=>r.json()).then(d=>{
+      if(!d.ok||!d.text){st('No pude traer esa. Probá con otra de la lista.');return;}
+      const t=d.title||x.t,au=d.artist||x.a;
+      closeModal();openEditor(true,'{title: '+t+'}\n'+(au?'{artist: '+au+'}\n':'')+d.text);
+      toast(tabOnly(d.text)?'Es una tablatura (punteo). Revisá y tocá Guardar.':'Listo. Revisá y tocá Guardar.');
+    }).catch(()=>st('No pude conectarme. Revisá tu internet y probá de nuevo.'));
+  };
+  on('#fGo','click',doSearch);
+  on('#fq','keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSearch();}});
+  const F=[['LaCuerda',v=>'https://acordes.lacuerda.net/busca.php?canc=0&exp='+v],['Cifra Club',v=>'https://www.cifraclub.com/?q='+v],['Chordify',v=>'https://chordify.net/search/'+v],['Google',v=>'https://www.google.com/search?q='+v+encodeURIComponent(' letra con acordes')],['Tablaturas',v=>'https://www.ultimate-guitar.com/search.php?search_type=title&value='+v],['Partituras',v=>'https://musescore.com/sheetmusic?text='+v],['Partitura PDF',v=>'https://www.google.com/search?q='+v+encodeURIComponent(' partitura piano pdf')]];
+  const box=$('#fbtns');
+  F.forEach((f,i)=>{const a=document.createElement('a');a.className='btn acc';a.target='_blank';a.rel='noopener';a.style.cssText='text-decoration:none;display:inline-flex;align-items:center;padding:.6rem 1rem;font-size:1rem';a.textContent=f[0];a.href='#';a.dataset.i=i;box.appendChild(a);});
+  const up=()=>{if(!$('#fq'))return;const v=($('#fq').value||'').trim(),e=encodeURIComponent(v);[].forEach.call(box.children,a=>{a.href=v?F[+a.dataset.i][1](e):'#';});};
+  ['input','change','keyup','paste'].forEach(ev=>on('#fq',ev,()=>setTimeout(up,0)));
+  [].forEach.call(box.children,a=>a.addEventListener('click',e=>{up();if(!(($('#fq')||{}).value||'').trim()){e.preventDefault();toast('Escribí qué buscar arriba.');}}));
+  up();setTimeout(()=>{try{$('#fq').focus();}catch(e){}},150);
+  if(q0.trim())setTimeout(doSearch,200);
+  on('#fGuide','click',openBm);on('#fClose','click',closeModal);
+}
 function openHelp(){
   const snaps=snapList();
   let h='<div class="hlp"><h2>🛠 Ayuda y reparación</h2>'+helpInfo();
-  h+='<h3>★ Traer letra desde LaCuerda / Cifra Club</h3><p class="hint">Si en esas páginas no te deja copiar: guardá este botón una vez como favorito de Chrome y después, con la canción abierta, tocalo y la letra llega acá lista para guardar.</p><div class="rowb"><button class="btn acc" id="hBm">📋 Copiar el código del botón</button></div><p class="hint"><b>Cómo guardarlo (una sola vez):</b> 1) tocá «Copiar el código». 2) En Chrome abrí cualquier página y tocá ⋮ → ☆ (agregar favorito) → «Editar». 3) Nombre: <b>Traer letra</b>. En URL pegá el código y guardá. 4) Para usarlo: con la canción abierta, escribí «Traer» en la barra de direcciones y tocá el favorito «Traer letra».</p>';
+  if($('#btnApp')||$('#btnClara'))h+='<h3>Archivos</h3><div class="rowb">'+($('#btnApp')?'<button class="btn" id="hApp">⬇️ Descargar App (.html)</button>':'')+($('#btnClara')?'<button class="btn" id="hClara">CLARA (versión vacía)</button>':'')+'</div>';
+  h+='<h3>★ Traer letra desde LaCuerda / Cifra Club</h3><p class="hint">Si en esas páginas no te deja copiar, usá el botón especial «Traer letra».</p><div class="rowb"><button class="btn acc" id="hBmGuide">🔖 Ver cómo se arma y se usa</button></div>';
   h+='<h3>1 · Respaldo de tus temas</h3><p class="hint">Copiá el respaldo y pegalo en un chat o nota. Sirve para recuperar todo si cambiás de celular o se borra algo.</p><div class="rowb"><button class="btn acc" id="hCopy">📋 Copiar respaldo</button></div>';
   h+='<textarea id="hBack" readonly spellcheck="false" style="display:none"></textarea>';
   h+='<h3>2 · Recuperar desde un respaldo</h3><textarea id="hRestore" placeholder="Pegá acá el respaldo que copiaste…" spellcheck="false"></textarea><div class="rowb"><button class="btn" id="hDoRestore">📥 Recuperar temas</button></div>';
@@ -1015,8 +1093,9 @@ function openHelp(){
   h+='<div class="mfoot"><button class="btn" id="hClose">Cerrar</button></div></div>';
   openModal(h);
   on('#hClose','click',closeModal);
-  on('#hBm','click',()=>{const base=location.origin+location.pathname;const code="javascript:(function(){var p=document.querySelector('pre');if(!p){alert('Abrí primero una canción con acordes');return;}var t=(document.title||'').split(':')[0].trim();location.href='"+base+"#import='+encodeURIComponent('{title: '+t+'}\\n'+p.innerText);})();";copyText(code,'✔ Código copiado. Ahora seguí los pasos de abajo.');});
+  on('#hBmGuide','click',openBm);
   on('#hCopy','click',()=>{const t=JSON.stringify({app:'ARMONIZADOR',ver:APPVER,at:new Date().toISOString(),songs:S.songs,del:S.del,prefs:S.prefs});const ta=$('#hBack');ta.style.display='block';ta.value=t;copyText(t,'✔ Respaldo copiado ('+S.songs.length+' temas). Pegalo en un chat o nota.');});
+  on('#hApp','click',()=>{closeModal();$('#btnApp').click();});on('#hClara','click',()=>{closeModal();$('#btnClara').click();});
   on('#hDoRestore','click',()=>{
     let o;try{o=JSON.parse($('#hRestore').value.trim());}catch(e){toast('Ese texto no es un respaldo válido.');return;}
     const arr=Array.isArray(o)?o:(o&&Array.isArray(o.songs)?o.songs:null);if(!arr){toast('No encontré temas en ese texto.');return;}
@@ -1054,7 +1133,7 @@ function openHelp(){
 (function(){let busy=0;const f=()=>{if(busy)return;busy=1;setTimeout(()=>{busy=0;},8000);try{toast('⚠ Algo falló. Tocá 🛠 Ayuda y después «Reparar datos».',6000);}catch(e){}};window.addEventListener('error',f);window.addEventListener('unhandledrejection',f);})();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 
-load();setupPWA();bind();on('#btnHelp','click',openHelp);on('#btnPaste','click',quickPaste);
+load();setupPWA();bind();on('#btnHelp','click',openHelp);on('#btnPaste','click',quickPaste);on('#btnBm','click',openBm);on('#btnFind','click',openFind);
 if(S.sel){const s=cur();S.tr=mod12(s.tr||0);S.mode=s.mode==='maestro'?'maestro':'fogon';}
 renderAll();
 try{const h=location.hash;if(h.indexOf('#import=')===0){const txt=decodeURIComponent(h.slice(8));history.replaceState(null,'',location.pathname+location.search);if(txt.trim())setTimeout(()=>{openEditor(true,txt);toast('✔ Letra traída. Revisá el título y tocá Guardar.',4500);},300);}}catch(e){}
