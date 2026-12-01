@@ -159,6 +159,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
  <span class="sp"></span>
  <button class="btn acc" id="btnAdd">➕ Agregar Tema</button>
  <button class="btn acc" id="btnPaste" title="Pega lo último que copiaste y lo deja listo para guardar">📋 Pegar letra</button>
+ <button class="btn acc" id="btnFind" title="Buscar una canción con sus acordes en LaCuerda, Cifra Club o Google">🔎 Buscar canción</button>
  <button class="btn acc" id="btnBm" title="Cómo traer la letra de LaCuerda / Cifra Club cuando no deja copiar">🔖 Traer letra</button>
  <button class="btn" id="btnHelp" title="Ayuda, respaldo y reparación">🛠 Ayuda</button>
  <!--EXPORT-START-->
@@ -1093,6 +1094,19 @@ function openBm(){
   on('#bBm','click',()=>copyText(bmCode(),'✔ Código copiado. Seguí el paso 1.'));
   on('#bClose','click',closeModal);
 }
+function openFind(){
+  const q0=($('#qExt')&&$('#qExt').value)||'';
+  let h='<div class="hlp"><h2>🔎 Buscar canción</h2><p class="hint">Escribí el título o el artista y elegí dónde buscar. Se abre en otra pestaña.</p><input class="inp" id="fq" placeholder="Título o artista…" style="width:100%" value="'+esc(q0)+'"><div class="rowb" id="fbtns" style="margin:.6rem 0"></div><p class="hint">Cuando tengas la canción a la vista, traéla acá con tu favorito <b>Traer letra</b>.</p><div class="rowb"><button class="btn" id="fGuide">🔖 Cómo se arma «Traer letra»</button><button class="btn" id="fClose">Cerrar</button></div></div>';
+  openModal(h);
+  const F=[['LaCuerda',v=>'https://acordes.lacuerda.net/busca.php?canc=0&exp='+v],['Cifra Club',v=>'https://www.cifraclub.com/?q='+v],['Google',v=>'https://www.google.com/search?q='+v+encodeURIComponent(' letra con acordes')]];
+  const box=$('#fbtns');
+  F.forEach((f,i)=>{const a=document.createElement('a');a.className='btn acc';a.target='_blank';a.rel='noopener';a.style.cssText='text-decoration:none;display:inline-flex;align-items:center;padding:.6rem 1rem;font-size:1rem';a.textContent=f[0];a.href='#';a.dataset.i=i;box.appendChild(a);});
+  const up=()=>{if(!$('#fq'))return;const v=($('#fq').value||'').trim(),e=encodeURIComponent(v);[].forEach.call(box.children,a=>{a.href=v?F[+a.dataset.i][1](e):'#';});if($('#qExt'))$('#qExt').value=v;};
+  ['input','change','keyup','paste'].forEach(ev=>on('#fq',ev,()=>setTimeout(up,0)));
+  [].forEach.call(box.children,a=>a.addEventListener('click',e=>{up();if(!($('#fq')&&$('#fq').value||'').trim()){e.preventDefault();toast('Escribí qué buscar arriba.');}}));
+  up();setTimeout(()=>{try{$('#fq').focus();}catch(e){}},150);
+  on('#fGuide','click',openBm);on('#fClose','click',closeModal);
+}
 function openHelp(){
   const snaps=snapList();
   let h='<div class="hlp"><h2>🛠 Ayuda y reparación</h2>'+helpInfo();
@@ -1146,7 +1160,7 @@ function openHelp(){
 (function(){let busy=0;const f=()=>{if(busy)return;busy=1;setTimeout(()=>{busy=0;},8000);try{toast('⚠ Algo falló. Tocá 🛠 Ayuda y después «Reparar datos».',6000);}catch(e){}};window.addEventListener('error',f);window.addEventListener('unhandledrejection',f);})();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 
-load();setupPWA();bind();on('#btnHelp','click',openHelp);on('#btnPaste','click',quickPaste);on('#btnBm','click',openBm);
+load();setupPWA();bind();on('#btnHelp','click',openHelp);on('#btnPaste','click',quickPaste);on('#btnBm','click',openBm);on('#btnFind','click',openFind);
 if(S.sel){const s=cur();S.tr=mod12(s.tr||0);S.mode=s.mode==='maestro'?'maestro':'fogon';}
 renderAll();
 try{const h=location.hash;if(h.indexOf('#import=')===0){const txt=decodeURIComponent(h.slice(8));history.replaceState(null,'',location.pathname+location.search);if(txt.trim())setTimeout(()=>{openEditor(true,txt);toast('✔ Letra traída. Revisá el título y tocá Guardar.',4500);},300);}}catch(e){}
