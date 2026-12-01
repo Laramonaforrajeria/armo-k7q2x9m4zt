@@ -477,7 +477,10 @@ function spanishChords(line){
     const t=m[0];let out=null;
     if(NEUTRAL.test(t))out=t;
     else{const r=/^(DO|RE|MI|FA|SOL|LA|SI)(.*)$/.exec(t);if(r){const e=MP[r[1]]+r[2];if(isChordTok(e)){out=e+' '.repeat(t.length-e.length);n++;}}
-      else if(isChordTok(t)){out=t;n++;}}
+      else if(isChordTok(t)){out=t;n++;}
+      else if(/[()]/.test(t)){const pc=t.match(/\([^()]*\)|[^()]+/g)||[],cv=[];let ok=true;
+        pc.forEach(function(q){const w=q.replace(/[()]/g,'');if(!w)return;const r2=/^(DO|RE|MI|FA|SOL|LA|SI)(.*)$/.exec(w);const e=r2?MP[r2[1]]+r2[2]:w;if(isChordTok(e))cv.push(e);else ok=false;});
+        if(ok&&cv.length){let o=cv.join(' ');if(o.length<t.length)o+=' '.repeat(t.length-o.length);out=o;n+=cv.length;}}}
     if(out===null)return null;
     parts.push(line.slice(last,m.index)+out);last=m.index+t.length;
   }
