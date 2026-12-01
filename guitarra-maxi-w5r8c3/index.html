@@ -1120,10 +1120,9 @@ function openFind(){
     st('Trayendo la letra…');
     fetch(WKR+'?u='+encodeURIComponent(x.u)).then(r=>r.json()).then(d=>{
       if(!d.ok||!d.text){st('No pude traer esa. Probá con otra de la lista.');return;}
-      if(tabOnly(d.text)){st('Esa versión es solo tablatura (sin letra con acordes). Probá con otra de la lista.');return;}
       const t=d.title||x.t,au=d.artist||x.a;
       closeModal();openEditor(true,'{title: '+t+'}\n'+(au?'{artist: '+au+'}\n':'')+d.text);
-      toast('Listo. Revisá y tocá Guardar.');
+      toast(tabOnly(d.text)?'Es una tablatura (punteo). Revisá y tocá Guardar.':'Listo. Revisá y tocá Guardar.');
     }).catch(()=>st('No pude conectarme. Revisá tu internet y probá de nuevo.'));
   };
   on('#fGo','click',doSearch);
