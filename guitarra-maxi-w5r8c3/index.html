@@ -28,6 +28,8 @@ header#top{color:var(--perg);display:flex;align-items:center;gap:.6rem;padding:.
 #brand{font:700 1.35rem/1 Georgia,"Times New Roman",serif;letter-spacing:.14em;color:var(--oro)}
 #brand small{display:block;font:italic .7rem Georgia,serif;letter-spacing:.05em;color:#cdb892;margin-top:.2rem}
 header .sp{flex:1}
+.tbquick{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.1rem 0 .3rem}
+@media(max-width:700px){#brand small{display:none}.tbquick .btn{flex:1 1 0;padding:.4rem .3rem;font-size:.92rem}}
 #layout{display:grid;grid-template-columns:270px minmax(0,1fr) 310px;align-items:start}
 #side,#viewer{position:sticky;top:0;height:100vh;overflow:auto;background:#33200f;color:var(--perg);padding:.7rem}
 #viewer{background:#2f1d0e;border-left:2px solid #1f120a}
@@ -157,14 +159,12 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
  <button class="btn" id="btnMenu" aria-label="Repertorio">☰ Repertorio</button>
  <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla</small></div>
  <span class="sp"></span>
+ <button class="btn acc" id="btnFind">🔎 Buscar canción</button>
  <button class="btn acc" id="btnAdd">➕ Agregar Tema</button>
- <button class="btn acc" id="btnPaste" title="Pega lo último que copiaste y lo deja listo para guardar">📋 Pegar letra</button>
- <button class="btn acc" id="btnFind" title="Buscar una canción con sus acordes en LaCuerda, Cifra Club o Google">🔎 Buscar canción</button>
- <button class="btn acc" id="btnBm" title="Cómo traer la letra de LaCuerda / Cifra Club cuando no deja copiar">🔖 Traer letra</button>
- <button class="btn" id="btnHelp" title="Ayuda, respaldo y reparación">🛠 Ayuda</button>
+ <button class="btn" id="btnHelp" title="Ayuda, respaldo y reparación" aria-label="Ayuda">🛠</button>
  <!--EXPORT-START-->
- <button class="btn" id="btnApp" title="Descarga este mismo archivo con todo tu repertorio y tonos guardados adentro">⬇️ Descargar App (.html)</button>
- <button class="btn" id="btnClara" title="Genera ARMONIZADOR_CLARA.html: versión vacía, sin botones de compartir">CLARA</button>
+ <button class="btn" id="btnApp" style="display:none" title="Descarga este mismo archivo con todo tu repertorio y tonos guardados adentro">⬇️ Descargar App (.html)</button>
+ <button class="btn" id="btnClara" style="display:none" title="Genera ARMONIZADOR_CLARA.html: versión vacía, sin botones de compartir">CLARA</button>
  <!--EXPORT-END-->
 </header>
 <div id="backdrop"></div>
@@ -186,6 +186,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
  </aside>
  <section id="main">
   <div class="toolbar wood" id="toolbar">
+   <div class="tbquick"><button class="btn" id="mFogon" title="Armonización automática, simple para cantar en el fogón">🔥 Fogón</button><button class="btn" id="mMaestro" title="Armonización completa">🎼 Maestro</button><button class="btn" id="btnClean">A4 · Vista limpia</button></div>
    <button class="btn" id="tbToggle"><span>🎛 Herramientas</span><span id="tbKey"></span></button>
    <div class="tbbody">
     <div class="tbrow">
@@ -207,10 +208,6 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
     </div>
     <div class="tbrow">
      <div class="grp">
-      <button class="btn" id="mFogon">🔥 Fogón</button>
-      <button class="btn" id="mMaestro">🎼 Maestro</button>
-     </div>
-     <div class="grp">
       <button class="btn" id="fMinus">A-</button>
       <button class="btn" id="fPlus">A+</button>
      </div>
@@ -221,7 +218,6 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
      </div>
      <div class="grp">
       <button class="btn" id="btnEdit">✏️ Editar Letra / Acordes</button>
-      <button class="btn" id="btnClean">A4 · Vista limpia</button>
       <button class="btn dng" id="btnDel" title="Borrar tema">🗑</button>
      </div>
     </div>
@@ -797,7 +793,7 @@ function renderSong(){
   const sm=songModel(s,S.mode);
   $('#sheet').style.setProperty('--fs',S.prefs.fs+'px');
   $('#sheet').innerHTML=renderModel(sm.model,S.tr,ki.fl);
-  $('#head').innerHTML='<h1>'+esc(s.title||'(sin título)')+'</h1><div class="meta">'+esc(s.author||'Autor sin cargar')+(s.genre?' · '+esc(s.genre):'')+(s.meter?' · '+esc(s.meter):'')+' · <b>'+(S.mode==='maestro'?'Versión Maestro':'Versión Fogón')+'</b>'+(sm.auto?' <i>(armonización automática: tocá ✏️ para fijarla a tu gusto)</i>':'')+'</div>';
+  $('#head').innerHTML='<h1>'+esc(s.title||'(sin título)')+'</h1><div class="meta">'+esc(s.author||'Autor sin cargar')+(s.genre?' · '+esc(s.genre):'')+(s.meter?' · '+esc(s.meter):'')+' · <b>'+(S.mode==='maestro'?'Versión Maestro':'Versión Fogón')+'</b>'+'</div>';
   $('#keyShow').innerHTML=esc(ki.name)+'<i>orig. '+esc(ki.orig)+'</i>';
   $('#tbKey').textContent='Tono '+ki.name;
   const sel=$('#keySel');const names=ki.minor?KMIN:KMAJ;
@@ -1140,6 +1136,7 @@ function openFind(){
 function openHelp(){
   const snaps=snapList();
   let h='<div class="hlp"><h2>🛠 Ayuda y reparación</h2>'+helpInfo();
+  if($('#btnApp')||$('#btnClara'))h+='<h3>Archivos</h3><div class="rowb">'+($('#btnApp')?'<button class="btn" id="hApp">⬇️ Descargar App (.html)</button>':'')+($('#btnClara')?'<button class="btn" id="hClara">CLARA (versión vacía)</button>':'')+'</div>';
   h+='<h3>★ Traer letra desde LaCuerda / Cifra Club</h3><p class="hint">Si en esas páginas no te deja copiar, usá el botón especial «Traer letra».</p><div class="rowb"><button class="btn acc" id="hBmGuide">🔖 Ver cómo se arma y se usa</button></div>';
   h+='<h3>1 · Respaldo de tus temas</h3><p class="hint">Copiá el respaldo y pegalo en un chat o nota. Sirve para recuperar todo si cambiás de celular o se borra algo.</p><div class="rowb"><button class="btn acc" id="hCopy">📋 Copiar respaldo</button></div>';
   h+='<textarea id="hBack" readonly spellcheck="false" style="display:none"></textarea>';
@@ -1153,6 +1150,7 @@ function openHelp(){
   on('#hClose','click',closeModal);
   on('#hBmGuide','click',openBm);
   on('#hCopy','click',()=>{const t=JSON.stringify({app:'ARMONIZADOR',ver:APPVER,at:new Date().toISOString(),songs:S.songs,del:S.del,prefs:S.prefs});const ta=$('#hBack');ta.style.display='block';ta.value=t;copyText(t,'✔ Respaldo copiado ('+S.songs.length+' temas). Pegalo en un chat o nota.');});
+  on('#hApp','click',()=>{closeModal();$('#btnApp').click();});on('#hClara','click',()=>{closeModal();$('#btnClara').click();});
   on('#hDoRestore','click',()=>{
     let o;try{o=JSON.parse($('#hRestore').value.trim());}catch(e){toast('Ese texto no es un respaldo válido.');return;}
     const arr=Array.isArray(o)?o:(o&&Array.isArray(o.songs)?o.songs:null);if(!arr){toast('No encontré temas en ese texto.');return;}
