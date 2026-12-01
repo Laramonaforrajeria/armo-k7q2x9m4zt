@@ -38,7 +38,7 @@ header .sp{flex:1}
 #list{list-style:none;margin:.5rem 0;padding:0}
 #list li{padding:.55rem .6rem;border-radius:7px;cursor:pointer;border:1px solid transparent;margin-bottom:.25rem}
 #list li:hover{background:#4a2f1c}
-#list li.sel{background:#5a3a22;border-color:var(--oro)}
+#list li{position:relative;padding-right:2.6rem}#list li .fv{position:absolute;right:.35rem;top:.35rem;background:none;border:0;font-size:1.35rem;line-height:1;cursor:pointer;color:#cdb892;padding:.25rem .4rem}#list li .fv.on{color:#ffc933}#favOnly.on{background:#ffc933;color:#2b1a0e}#list li.sel{background:#5a3a22;border-color:var(--oro)}
 #list li b{display:block;font-weight:600}
 #list li span{font-size:.78rem;color:#cdb892}
 .tag{display:inline-block;background:#1f120a;border-radius:4px;padding:0 .35rem;margin-right:.25rem;font-size:.72rem;color:var(--oro)}
@@ -171,7 +171,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <div id="layout">
  <aside id="side">
   <h4>Repertorio</h4>
-  <input class="inp" id="flt" placeholder="Filtrar temas…" style="width:100%">
+  <div style="display:flex;gap:.4rem"><input class="inp" id="flt" placeholder="🔎 Buscar en mi repertorio…" style="flex:1;min-width:0"><button class="btn sm" id="favOnly" title="Mostrar solo favoritas">☆ Favoritas</button></div>
   <ul id="list"></ul>
   <h4>Buscar letra con acordes</h4>
   <div class="srch">
@@ -186,7 +186,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
  </aside>
  <section id="main">
   <div class="toolbar wood" id="toolbar">
-   <div class="tbquick"><button class="btn" id="mFogon" title="Armonización automática, simple para cantar en el fogón">🔥 Fogón</button><button class="btn" id="mMaestro" title="Armonización completa">🎼 Maestro</button><button class="btn" id="btnClean">A4 · Vista limpia</button></div>
+   <div class="tbquick"><button class="btn" id="mFogon" title="Armonización automática, simple para cantar en el fogón">🔥 Fogón</button><button class="btn" id="mMaestro" title="Armonización completa">🎼 Maestro</button><button class="btn" id="btnClean">A4 · Vista limpia</button><button class="btn" id="mFav" title="Marcar como favorita">☆ Favorita</button></div>
    <button class="btn" id="tbToggle"><span>🎛 Herramientas</span><span id="tbKey"></span></button>
    <div class="tbbody">
     <div class="tbrow">
@@ -769,16 +769,21 @@ function renderModel(model,n,fl){
 function renderList(){
   const f=($('#flt').value||'').toLowerCase();
   const ul=$('#list');ul.innerHTML='';
-  const arr=S.songs.slice().sort((a,b)=>a.title.localeCompare(b.title,'es'));
-  arr.filter(s=>(s.title+' '+s.author).toLowerCase().indexOf(f)>=0).forEach(s=>{
+  const fo=$('#favOnly');if(fo){fo.classList.toggle('on',!!S.favOnly);fo.textContent=(S.favOnly?'★':'☆')+' Favoritas';}
+  const cs=cur();const mf=$('#mFav');if(mf){mf.textContent=(cs&&cs.fav)?'★ Favorita':'☆ Favorita';mf.style.color=(cs&&cs.fav)?'#ffc933':'';}
+  const arr=S.songs.slice().sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||a.title.localeCompare(b.title,'es'));
+  const shown=arr.filter(s=>(!S.favOnly||s.fav)&&(s.title+' '+s.author).toLowerCase().indexOf(f)>=0);
+  shown.forEach(s=>{
     const li=document.createElement('li');li.className=s.id===S.sel?'sel':'';
     const ki=keyInfo(s,s.tr||0);
-    li.innerHTML='<b>'+esc(s.title||'(sin título)')+'</b><span>'+esc(s.author||'—')+'</span><br><span class="tag">'+esc(ki.name)+'</span><span class="tag">'+(s.mode==='maestro'?'Maestro':'Fogón')+'</span>'+(s.genre?'<span class="tag">'+esc(s.genre)+'</span>':'');
+    li.innerHTML='<b>'+esc(s.title||'(sin título)')+'</b><span>'+esc(s.author||'—')+'</span><br><span class="tag">'+esc(ki.name)+'</span><span class="tag">'+(s.mode==='maestro'?'Maestro':'Fogón')+'</span>'+(s.genre?'<span class="tag">'+esc(s.genre)+'</span>':'')+'<button class="fv'+(s.fav?' on':'')+'" title="Favorita">'+(s.fav?'★':'☆')+'</button>';
+    li.querySelector('.fv').addEventListener('click',e=>{e.stopPropagation();toggleFav(s.id);});
     li.addEventListener('click',()=>{selectSong(s.id);closeSide();});
     ul.appendChild(li);
   });
-  if(!arr.length)ul.innerHTML='<li style="cursor:default">Sin temas todavía.</li>';
+  if(!shown.length)ul.innerHTML='<li style="cursor:default">'+(arr.length?(S.favOnly&&!f?'Todavía no marcaste favoritas: tocá la ☆ de un tema.':'No hay temas con ese nombre.'):'Sin temas todavía.')+'</li>';
 }
+function toggleFav(id){const s=S.songs.find(x=>x.id===id);if(!s)return;s.fav=!s.fav;s.upd=Date.now();save();renderList();}
 function selectSong(id){
   S.sel=id;const s=cur();if(!s)return;
   S.tr=mod12(s.tr||0);S.mode=s.mode==='maestro'?'maestro':'fogon';S.pin=null;
@@ -923,7 +928,7 @@ function closeSide(){$('#side').classList.remove('open');$('#backdrop').classLis
 function bind(){
   on('#btnMenu','click',()=>{$('#side').classList.add('open');$('#backdrop').classList.add('on');});
   on('#backdrop','click',closeSide);
-  on('#flt','input',renderList);
+  on('#flt','input',renderList);on('#favOnly','click',()=>{S.favOnly=!S.favOnly;renderList();});on('#mFav','click',()=>{const c=cur();if(c)toggleFav(c.id);});
   on('#btnAdd','click',()=>openEditor(true));
   on('#btnEdit','click',()=>openEditor(false));
   on('#modal','mousedown',e=>{if(e.target.id==='modal')closeModal();});
