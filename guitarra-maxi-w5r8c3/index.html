@@ -159,6 +159,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
  <span class="sp"></span>
  <button class="btn acc" id="btnAdd">➕ Agregar Tema</button>
  <button class="btn acc" id="btnPaste" title="Pega lo último que copiaste y lo deja listo para guardar">📋 Pegar letra</button>
+ <button class="btn acc" id="btnBm" title="Cómo traer la letra de LaCuerda / Cifra Club cuando no deja copiar">🔖 Traer letra</button>
  <button class="btn" id="btnHelp" title="Ayuda, respaldo y reparación">🛠 Ayuda</button>
  <!--EXPORT-START-->
  <button class="btn" id="btnApp" title="Descarga este mismo archivo con todo tu repertorio y tonos guardados adentro">⬇️ Descargar App (.html)</button>
@@ -1064,10 +1065,38 @@ function helpInfo(){
   const rows=[['Versión',APPVER],['Tipo',APP==='CLARA'?'Versión limpia':'Completa'],['Se abre como',mode],['Temas guardados',String(S.songs.length)],['Guarda datos',storageTest()?'sí ✔':'NO ✖ (¿modo privado?)'],['Internet',navigator.onLine?'conectado':'sin internet']];
   return '<div class="st">'+rows.map(x=>'<b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span>').join('')+'</div>';
 }
+function bmRun(B){
+ var ps=[].slice.call(document.querySelectorAll('pre,div,p,td')).filter(function(e){var w='';try{w=getComputedStyle(e).whiteSpace}catch(x){}return w.indexOf('pre')===0&&(e.innerText||'').length>30});
+ ps=ps.filter(function(e){return !ps.some(function(o){return o!==e&&o.contains(e)})});
+ if(!ps.length){alert('No encontré la letra en esta página. Abrí una canción con acordes. Si estás en Chrome del celu, probá: menú ⋮ y tildá «Sitio para computadoras», y volvé a tocar el favorito.');return}
+ var h=document.querySelector('h1'),l=h?h.innerText.split('\n').map(function(s){return s.trim()}).filter(Boolean):[],
+ t=l[0]||(document.title||'').split(':')[0].trim(),a=l[1]||'',
+ x='{title: '+t+'}\n'+(a?'{artist: '+a+'}\n':'')+ps.map(function(e){return e.innerText}).join('\n');
+ location.href=B+'#import='+encodeURIComponent(x)
+}
+function bmCode(){return 'javascript:('+bmRun.toString().replace(/\s*\n\s*/g,' ')+')('+JSON.stringify(location.origin+location.pathname)+');';}
+function openBm(){
+  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+  let h='<div class="hlp"><h2>🔖 Traer la letra desde LaCuerda / Cifra Club</h2>';
+  h+='<p class="hint">Estas páginas no te dejan copiar la letra en el celular. Esto lo resuelve: guardás <b>un botón especial</b> una sola vez, y después, con la canción abierta, lo tocás y la letra viene sola a esta app.</p>';
+  h+='<h3>Paso 1 · Una sola vez</h3><div class="rowb"><button class="btn acc" id="bBm">📋 Copiar el código del botón</button></div>';
+  if(ios){
+    h+='<ol class="hint"><li>Tocá «Copiar el código» (arriba).</li><li>En <b>Safari</b> abrí cualquier página. Tocá el botón <b>Compartir</b> (cuadradito con flecha) → «Añadir marcador» → Guardar.</li><li>Tocá el ícono del <b>libro</b> (Marcadores) → «Editar» → tocá el marcador que guardaste.</li><li>En <b>Nombre</b> escribí <b>Traer letra</b>. En <b>Dirección</b> borrá todo y pegá el código. Tocá OK y Listo.</li></ol>';
+    h+='<h3>Paso 2 · Cada vez que quieras una canción</h3><ol class="hint"><li>Abrí la canción en LaCuerda o Cifra Club (en Safari).</li><li>Tocá el ícono del <b>libro</b> (Marcadores) y tocá <b>Traer letra</b>.</li><li>Te lleva a esta app con la letra lista. Revisá el título y tocá <b>Guardar</b>.</li></ol>';
+  }else{
+    h+='<ol class="hint"><li>Tocá «Copiar el código» (arriba).</li><li>En <b>Chrome</b> abrí cualquier página. Tocá ⋮ (arriba a la derecha) y la estrellita ☆ para guardarla en favoritos.</li><li>Abajo aparece «Guardado» con la opción <b>Editar</b>: tocala. (Si no aparece: ⋮ → Favoritos → ⋮ al lado del que guardaste → Editar.)</li><li>En <b>Nombre</b> escribí <b>Traer letra</b>. En <b>URL</b> borrá todo y pegá el código. Tocá la tilde ✓ para guardar.</li></ol>';
+    h+='<h3>Paso 2 · Cada vez que quieras una canción</h3><ol class="hint"><li>Abrí la canción en LaCuerda o Cifra Club (en Chrome).</li><li>Tocá la barra de direcciones de arriba, escribí <b>Traer</b> y tocá el favorito <b>Traer letra</b> (tiene una estrellita) en la lista que aparece.</li><li>Te lleva a esta app con la letra lista. Revisá el título y tocá <b>Guardar</b>.</li></ol>';
+    h+='<p class="hint"><b>Si dice «No encontré la letra»:</b> en la página de la canción tocá ⋮ y tildá «Sitio para computadoras». Después volvé a escribir «Traer» en la barra y tocá el favorito.</p>';
+  }
+  h+='<div class="rowb"><button class="btn" id="bClose">Cerrar</button></div></div>';
+  openModal(h);
+  on('#bBm','click',()=>copyText(bmCode(),'✔ Código copiado. Seguí el paso 1.'));
+  on('#bClose','click',closeModal);
+}
 function openHelp(){
   const snaps=snapList();
   let h='<div class="hlp"><h2>🛠 Ayuda y reparación</h2>'+helpInfo();
-  h+='<h3>★ Traer letra desde LaCuerda / Cifra Club</h3><p class="hint">Si en esas páginas no te deja copiar: guardá este botón una vez como favorito de Chrome y después, con la canción abierta, tocalo y la letra llega acá lista para guardar.</p><div class="rowb"><button class="btn acc" id="hBm">📋 Copiar el código del botón</button></div><p class="hint"><b>Cómo guardarlo (una sola vez):</b> 1) tocá «Copiar el código». 2) En Chrome abrí cualquier página y tocá ⋮ → ☆ (agregar favorito) → «Editar». 3) Nombre: <b>Traer letra</b>. En URL pegá el código y guardá. 4) Para usarlo: con la canción abierta, escribí «Traer» en la barra de direcciones y tocá el favorito «Traer letra».</p>';
+  h+='<h3>★ Traer letra desde LaCuerda / Cifra Club</h3><p class="hint">Si en esas páginas no te deja copiar, usá el botón especial «Traer letra».</p><div class="rowb"><button class="btn acc" id="hBmGuide">🔖 Ver cómo se arma y se usa</button></div>';
   h+='<h3>1 · Respaldo de tus temas</h3><p class="hint">Copiá el respaldo y pegalo en un chat o nota. Sirve para recuperar todo si cambiás de celular o se borra algo.</p><div class="rowb"><button class="btn acc" id="hCopy">📋 Copiar respaldo</button></div>';
   h+='<textarea id="hBack" readonly spellcheck="false" style="display:none"></textarea>';
   h+='<h3>2 · Recuperar desde un respaldo</h3><textarea id="hRestore" placeholder="Pegá acá el respaldo que copiaste…" spellcheck="false"></textarea><div class="rowb"><button class="btn" id="hDoRestore">📥 Recuperar temas</button></div>';
@@ -1078,7 +1107,7 @@ function openHelp(){
   h+='<div class="mfoot"><button class="btn" id="hClose">Cerrar</button></div></div>';
   openModal(h);
   on('#hClose','click',closeModal);
-  on('#hBm','click',()=>{const base=location.origin+location.pathname;const code="javascript:(function(){var p=document.querySelector('pre');if(!p){alert('Abrí primero una canción con acordes');return;}var t=(document.title||'').split(':')[0].trim();location.href='"+base+"#import='+encodeURIComponent('{title: '+t+'}\\n'+p.innerText);})();";copyText(code,'✔ Código copiado. Ahora seguí los pasos de abajo.');});
+  on('#hBmGuide','click',openBm);
   on('#hCopy','click',()=>{const t=JSON.stringify({app:'ARMONIZADOR',ver:APPVER,at:new Date().toISOString(),songs:S.songs,del:S.del,prefs:S.prefs});const ta=$('#hBack');ta.style.display='block';ta.value=t;copyText(t,'✔ Respaldo copiado ('+S.songs.length+' temas). Pegalo en un chat o nota.');});
   on('#hDoRestore','click',()=>{
     let o;try{o=JSON.parse($('#hRestore').value.trim());}catch(e){toast('Ese texto no es un respaldo válido.');return;}
@@ -1117,7 +1146,7 @@ function openHelp(){
 (function(){let busy=0;const f=()=>{if(busy)return;busy=1;setTimeout(()=>{busy=0;},8000);try{toast('⚠ Algo falló. Tocá 🛠 Ayuda y después «Reparar datos».',6000);}catch(e){}};window.addEventListener('error',f);window.addEventListener('unhandledrejection',f);})();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 
-load();setupPWA();bind();on('#btnHelp','click',openHelp);on('#btnPaste','click',quickPaste);
+load();setupPWA();bind();on('#btnHelp','click',openHelp);on('#btnPaste','click',quickPaste);on('#btnBm','click',openBm);
 if(S.sel){const s=cur();S.tr=mod12(s.tr||0);S.mode=s.mode==='maestro'?'maestro':'fogon';}
 renderAll();
 try{const h=location.hash;if(h.indexOf('#import=')===0){const txt=decodeURIComponent(h.slice(8));history.replaceState(null,'',location.pathname+location.search);if(txt.trim())setTimeout(()=>{openEditor(true,txt);toast('✔ Letra traída. Revisá el título y tocá Guardar.',4500);},300);}}catch(e){}
