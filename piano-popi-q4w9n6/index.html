@@ -172,6 +172,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
    <input class="inp" id="qExt" placeholder="Título o artista…">
    <a class="btn sm qa" id="qLC" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">LaCuerda</a>
    <a class="btn sm qa" id="qCC" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Cifra Club</a>
+   <a class="btn sm qa" id="qCH" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Chordify</a>
    <a class="btn sm qa" id="qGG" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Google</a>
   </div>
   <p class="hint" style="color:#cdb892">Se abre en una pestaña nueva. Copiá la letra con acordes y pegala en <b>➕ Agregar Tema</b>.</p>
@@ -237,7 +238,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
 <div id="toast"></div>
 
-<script id="seed" type="application/json">{"app":"CLARA","rev":1796135609782,"songs":[],"prefs":{"fs":18,"speed":30},"demo":false}</script>
+<script id="seed" type="application/json">{"app":"CLARA","rev":1796136785514,"songs":[],"prefs":{"fs":18,"speed":30},"demo":false}</script>
 <script>
 (function(){
 'use strict';
@@ -930,6 +931,7 @@ function bind(){
   const upQ=()=>{const v=($('#qExt').value||'').trim(),e=encodeURIComponent(v);
     $('#qLC').href=v?'https://acordes.lacuerda.net/busca.php?canc=0&exp='+e:'#';
     $('#qCC').href=v?'https://www.cifraclub.com/?q='+e:'#';
+    $('#qCH').href=v?'https://chordify.net/search/'+e:'#';
     $('#qGG').href=v?'https://www.google.com/search?q='+e+encodeURIComponent(' letra con acordes'):'#';};
   ['input','change','keyup','paste'].forEach(ev=>on('#qExt',ev,()=>setTimeout(upQ,0)));
   $$('.qa').forEach(a=>a.addEventListener('click',e=>{upQ();if(!($('#qExt').value||'').trim()){e.preventDefault();toast('Escribí qué buscar en «Título o artista…».');}}));
@@ -942,7 +944,7 @@ function bind(){
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();document.body.classList.remove('clean');closeSide();$('#viewer').classList.remove('open');}});
 }
 function setupPWA(){
-  const name=APP==='CLARA'?'ARMONIZADOR PIANO · POPI':'ARMONIZADOR PIANO';
+  const name=APP==='CLARA'?'ARMONIZADOR · CLARA':'ARMONIZADOR';
   document.title=name;$('#brand').childNodes[0].nodeValue=name;
   try{
     if(/^https?:$/.test(location.protocol)){
