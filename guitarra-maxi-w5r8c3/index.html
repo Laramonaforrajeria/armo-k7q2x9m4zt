@@ -171,7 +171,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <div id="layout">
  <aside id="side">
   <h4>Repertorio</h4>
-  <div style="display:flex;gap:.4rem"><input class="inp" id="flt" placeholder="🔎 Buscar en mi repertorio…" style="flex:1;min-width:0"><button class="btn sm" id="favOnly" title="Mostrar solo favoritas">☆ Favoritas</button></div>
+  <div style="display:flex;gap:.4rem"><input class="inp" id="flt" placeholder="🔎 Buscar tema…" style="flex:1;min-width:0"><button class="btn sm" id="favOnly" title="Mostrar solo favoritas">☆ Favoritas</button></div>
   <ul id="list"></ul>
   <h4>Buscar letra con acordes</h4>
   <div class="srch">
@@ -1131,7 +1131,7 @@ function openFind(){
   };
   on('#fGo','click',doSearch);
   on('#fq','keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSearch();}});
-  const F=[['LaCuerda',v=>'https://acordes.lacuerda.net/busca.php?canc=0&exp='+v],['Cifra Club',v=>'https://www.cifraclub.com/?q='+v],['Google',v=>'https://www.google.com/search?q='+v+encodeURIComponent(' letra con acordes')]];
+  const F=[['LaCuerda',v=>'https://acordes.lacuerda.net/busca.php?canc=0&exp='+v],['Cifra Club',v=>'https://www.cifraclub.com/?q='+v],['Google',v=>'https://www.google.com/search?q='+v+encodeURIComponent(' letra con acordes')],['Tablaturas',v=>'https://www.ultimate-guitar.com/search.php?search_type=title&value='+v],['Partituras',v=>'https://musescore.com/sheetmusic?text='+v],['Partitura PDF',v=>'https://www.google.com/search?q='+v+encodeURIComponent(' partitura piano pdf')]];
   const box=$('#fbtns');
   F.forEach((f,i)=>{const a=document.createElement('a');a.className='btn acc';a.target='_blank';a.rel='noopener';a.style.cssText='text-decoration:none;display:inline-flex;align-items:center;padding:.6rem 1rem;font-size:1rem';a.textContent=f[0];a.href='#';a.dataset.i=i;box.appendChild(a);});
   const up=()=>{if(!$('#fq'))return;const v=($('#fq').value||'').trim(),e=encodeURIComponent(v);[].forEach.call(box.children,a=>{a.href=v?F[+a.dataset.i][1](e):'#';});};
