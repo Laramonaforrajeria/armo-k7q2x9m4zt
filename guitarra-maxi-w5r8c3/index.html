@@ -99,6 +99,9 @@ svg.cd{width:100%;height:auto;max-width:210px;color:var(--tinta)}
 body.clean #cleanbar{display:flex}
 body.clean header#top,body.clean #side,body.clean .toolbar,body.clean #viewer{display:none}
 body.clean #layout{display:block}
+#cbTip{display:none;position:fixed;z-index:60;background:#fffaf0;color:#2b2013;border:1px solid #c9b48f;border-radius:10px;padding:.35rem .5rem;box-shadow:0 6px 20px rgba(0,0,0,.28);pointer-events:none;text-align:center;font:600 .9rem system-ui}
+#cbTip svg{width:110px;height:auto;display:block}
+body.clean #cbTip.on{display:block}
 body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 .srch{display:flex;gap:.3rem;flex-wrap:wrap}
 .srch input{flex:1 1 100%}
@@ -124,7 +127,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 @media print{
  @page{size:A4;margin:14mm}
  html,body{background:#fff!important}
- header#top,#side,#viewer,.toolbar,#cleanbar,#toast,.noprint,#backdrop{display:none!important}
+ header#top,#side,#viewer,.toolbar,#cleanbar,#cbTip,#toast,.noprint,#backdrop{display:none!important}
  #layout{display:block}
  #main,#head,#sheet,.extra{background:#fff!important}
  #head{padding:0}
@@ -226,7 +229,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
   <div class="vbox" id="vbox"><p class="hint">Pasá el mouse o tocá un acorde de la letra para ver su diagrama.</p></div>
  </aside>
 </div>
-<div id="cleanbar"><button class="btn acc" id="cbPrint">🖨 Imprimir</button><button class="btn" id="cbExit">✕ Salir</button></div>
+<div id="cbTip"></div><div id="cleanbar"><button class="btn acc" id="cbPrint">🖨 Imprimir</button><button class="btn" id="cbExit">✕ Salir</button></div>
 
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
 <div id="toast"></div>
@@ -455,7 +458,7 @@ function mixedSpanish(x){
   const lyr=x.split(''),ch=x.split('').map(()=>' ');const re=/\S+/g;let m,n=0;
   while((m=re.exec(x))){
     const t=m[0],r=/^(DO|RE|MI|FA|SOL|LA|SI)([^\s()]*)(?:\((\d)\))?([,.;:]?)$/.exec(t);if(!r)continue;
-    const e=MP[r[1]]+r[2];if(!isChordTok(e))continue;n++;
+    const e=MP[r[1]]+r[2].replace(/\/(DO|RE|MI|FA|SOL|LA|SI)(?=[#b]?$)/,function(q,a){return '/'+MP[a];});if(!isChordTok(e))continue;n++;
     if(r[3]){let c=m.index+t.length;while(c<x.length&&x[c]===' ')c++;if(c>=x.length)c=m.index;for(let i=0;i<e.length;i++)ch[c+i]=e[i];for(let i=m.index;i<m.index+t.length;i++)lyr[i]=' ';}
     else{for(let i=0;i<e.length;i++)ch[m.index+i]=e[i];for(let i=m.index;i<m.index+r[1].length+r[2].length;i++)lyr[i]=x[i].toLowerCase();}
   }
@@ -463,15 +466,15 @@ function mixedSpanish(x){
   return ch.join('').replace(/\s+$/,'')+'\n'+lyr.join('').replace(/\s+$/,'');
 }
 function spanishChords(line){
-  if(!line||!line.trim())return null;const MP={DO:'C',RE:'D',MI:'E',FA:'F',SOL:'G',LA:'A',SI:'B'};
+  if(!line||!line.trim())return null;const MP={DO:'C',RE:'D',MI:'E',FA:'F',SOL:'G',LA:'A',SI:'B'};const SB=function(z){return z.replace(/\/(DO|RE|MI|FA|SOL|LA|SI)(?=[#b]?$)/,function(q,a){return '/'+MP[a];});};
   let n=0;const re=/\S+/g;let m;const parts=[];let last=0;
   while((m=re.exec(line))){
     const t=m[0];let out=null;
     if(NEUTRAL.test(t))out=t;
-    else{const r=/^(DO|RE|MI|FA|SOL|LA|SI)(.*)$/.exec(t);if(r){const e=MP[r[1]]+r[2];if(isChordTok(e)){out=e+' '.repeat(t.length-e.length);n++;}}
+    else{const r=/^(DO|RE|MI|FA|SOL|LA|SI)(.*)$/.exec(t);if(r){const e=MP[r[1]]+SB(r[2]);if(isChordTok(e)){out=e+' '.repeat(t.length-e.length);n++;}}
       else if(isChordTok(t)){out=t;n++;}
       else if(/[()]/.test(t)){const pc=t.match(/\([^()]*\)|[^()]+/g)||[],cv=[];let ok=true;
-        pc.forEach(function(q){const w=q.replace(/[()]/g,'');if(!w)return;const r2=/^(DO|RE|MI|FA|SOL|LA|SI)(.*)$/.exec(w);const e=r2?MP[r2[1]]+r2[2]:w;if(isChordTok(e))cv.push(e);else ok=false;});
+        pc.forEach(function(q){const w=q.replace(/[()]/g,'');if(!w)return;const r2=/^(DO|RE|MI|FA|SOL|LA|SI)(.*)$/.exec(w);const e=r2?MP[r2[1]]+SB(r2[2]):w;if(isChordTok(e))cv.push(e);else ok=false;});
         if(ok&&cv.length){let o=cv.join(' ');if(o.length<t.length)o+=' '.repeat(t.length-o.length);out=o;n+=cv.length;}}}
     if(out===null)return null;
     parts.push(line.slice(last,m.index)+out);last=m.index+t.length;
@@ -947,7 +950,7 @@ function bind(){
     S.sel=S.songs[0]?S.songs[0].id:null;if(S.sel)selectSong(S.sel);else{save();renderAll();}
   });
   on('#btnClean','click',()=>{document.body.classList.add('clean');});
-  on('#cbExit','click',()=>document.body.classList.remove('clean'));
+  on('#cbExit','click',()=>{document.body.classList.remove('clean');$('#cbTip').classList.remove('on');});
   on('#cbPrint','click',()=>window.print());
   on('#tbToggle','click',()=>$('#toolbar').classList.toggle('open'));
   on('#vClose','click',()=>$('#viewer').classList.remove('open'));
@@ -960,7 +963,13 @@ function bind(){
   $$('.qa').forEach(a=>a.addEventListener('click',e=>{upQ();if(!($('#qExt').value||'').trim()){e.preventDefault();toast('Escribí qué buscar en «Título o artista…».');}}));
   on('#qExt','keydown',e=>{if(e.key==='Enter'){upQ();window.open($('#qGG').href,'_blank');}});
   const sheet=$('#sheet');
-  sheet.addEventListener('mouseover',e=>{const c=e.target.closest('.ch[data-c]');if(c&&window.matchMedia('(hover:hover)').matches)showChord(c.dataset.c,true);});
+  const tip=$('#cbTip');
+  const hideTip=()=>tip.classList.remove('on');
+  const showTip=c=>{const sh=shapeFor(c.dataset.c);if(!sh){hideTip();return;}tip.innerHTML=esc(c.dataset.c)+svgChord(sh);tip.classList.add('on');const r=c.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;let x=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2)),y=r.bottom+6;if(y+h>innerHeight-6)y=Math.max(6,r.top-h-6);tip.style.left=x+'px';tip.style.top=y+'px';};
+  sheet.addEventListener('mouseover',e=>{const c=e.target.closest('.ch[data-c]');if(!c)return;if(document.body.classList.contains('clean')){showTip(c);return;}if(window.matchMedia('(hover:hover)').matches)showChord(c.dataset.c,true);});
+  sheet.addEventListener('mouseleave',hideTip);
+  sheet.addEventListener('mouseout',e=>{if(e.target.closest('.ch[data-c]'))hideTip();});
+  document.addEventListener('click',e=>{if(!document.body.classList.contains('clean'))return;const c=e.target.closest('#sheet .ch[data-c]');if(c)showTip(c);else hideTip();});
   sheet.addEventListener('mouseout',e=>{const c=e.target.closest('.ch[data-c]');if(c&&S.pin&&window.matchMedia('(hover:hover)').matches)showChord(S.pin,true);});
   sheet.addEventListener('click',e=>{const c=e.target.closest('.ch[data-c]');if(!c)return;S.pin=c.dataset.c;showChord(S.pin);markPin();});
   $('#extra').addEventListener('click',e=>{const c=e.target.closest('.card[data-c]');if(!c)return;S.pin=c.dataset.c;showChord(S.pin);markPin();});
