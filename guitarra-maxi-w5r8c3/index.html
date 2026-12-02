@@ -69,6 +69,13 @@ header .sp{flex:1}
 .sy{white-space:pre;min-height:1.2em}
 .extra{background:var(--perg);padding:.2rem 1.2rem 6rem}
 details.box{background:#fbf4e1;border:1px solid #cdb27a;border-radius:9px;margin:.7rem 0;padding:.1rem .8rem}
+i.pb{font:700 .62em system-ui;color:#2f7d32;vertical-align:super;margin-left:.2em;font-style:normal}
+.fill{margin:.5em 0 .7em;padding:.25rem .7rem;background:#fbf4e1;border-left:4px solid #b58a3c;border-radius:6px;white-space:normal;color:#2b2013}
+.fill .fh{font:700 .85rem system-ui;color:#6b4a1e;margin:.25rem 0}
+.fill pre.tab{margin:.2rem 0}
+.fill .rowb{margin:.25rem 0}
+.btn.sm{font-size:.78rem;padding:.2rem .6rem}
+.edta{width:100%;font:14px/1.2 "Courier New",monospace;white-space:pre;background:#fff;color:#2b2013}
 label.aopt{display:inline-block;margin:.15rem .9rem .15rem 0;font:600 .95rem system-ui;cursor:pointer}
 label.aopt input{width:1.1rem;height:1.1rem;vertical-align:-.2rem;margin-right:.3rem}
 details.box summary{cursor:pointer;font:700 1rem Georgia,serif;padding:.55rem 0;color:#4a2f1c}
@@ -526,7 +533,7 @@ function maestrize(list){
 
 /* ===== ARMONIZACIÓN: bajos de paso, arpegios, intro y escala (todo por reglas, sin internet) ===== */
 const OPEN_MIDI=[40,45,50,55,59,64];
-const ARMO_DEF={bajos:true,arp:true,intro:true,pat:'auto'};
+const ARMO_DEF={bajos:true,arp:true,intro:true,relleno:true,pat:'auto'};
 function armoOpts(){return Object.assign({},ARMO_DEF,S.prefs.armo||{});}
 const PATS={
  bal:{n:'Balada 4/4 · ocho notas',ev:[['B'],['g'],['b'],['g'],['B2'],['g'],['b'],['g']]},
@@ -620,8 +627,86 @@ function armoEscala(ki){
   if(cut>=0){lick=down.slice(Math.max(0,cut-7),cut+1);}
   else{lick=down.slice(0,Math.min(8,down.length));}
   const toCols=arr=>arr.map(n=>{const col=[null,null,null,null,null,null];col[n.st]=n.fr;return col;});
-  return{w:best.w,scale:tabBlock([{h:'Escala pentatónica '+(ki.minor?'menor':'mayor')+' de '+ki.name,cols:toCols(asc)}]),lick:tabBlock([{h:'Bajada para intro / puente',cols:toCols(lick)}]),hi:best.w>6};
+  return{notes:best.notes,w:best.w,scale:tabBlock([{h:'Escala pentatónica '+(ki.minor?'menor':'mayor')+' de '+ki.name,cols:toCols(asc)}]),lick:tabBlock([{h:'Bajada para intro / puente',cols:toCols(lick)}]),hi:best.w>6};
 }
+
+/* ---- v13: nota de paso, relleno por estrofa, edición ---- */
+function passMid(pa,pb,ki){
+  if(pa==null||pb==null||pa===pb)return null;
+  const sc=scalePcs(ki.pc,ki.minor);
+  const d=mod12(pb-pa),up=d<=6,dist=up?d:12-d;
+  if(dist<3)return null;
+  let mid=null;
+  for(let k=1;k<=2&&mid==null;k++){const c=mod12(up?pb-k:pb+k);if(sc.indexOf(c)>=0&&c!==pa&&c!==pb)mid=c;}
+  if(mid==null)mid=mod12(up?pb-1:pb+1);
+  return mid;
+}
+function notesToCols(arr){return arr.map(n=>{const col=[null,null,null,null,null,null];col[n.st]=n.fr;return col;});}
+function armoFill(name,es){
+  const p=parseChord(name);if(!p||!es||!es.notes)return null;
+  const rr=noteToPc(p.root),t=qType(p.q).t;
+  const minor=t.charAt(0)==='m'&&t.indexOf('maj')!==0;
+  const tones=[rr,mod12(rr+(minor?3:4)),mod12(rr+7)];
+  const pcOf=n=>mod12(OPEN_STRS[n.st]+n.fr);
+  const down=es.notes.filter(n=>n.st>=2).sort((a,b)=>b.midi-a.midi);
+  let idx=-1;
+  for(let i=down.length-1;i>=4;i--){if(tones.indexOf(pcOf(down[i]))>=0){idx=i;break;}}
+  if(idx<0)return null;
+  const seq=down.slice(idx-4,idx+1);
+  return tabBlock([{h:'Relleno sobre '+name,cols:notesToCols(seq)}]).replace(/\s+$/,'');
+}
+function edBlock(s,key,auto){
+  const eds=s.armoEd||{},ed=eds[key];
+  const on=(S.edKey===key&&S.edSong===s.id);
+  const txt=(ed!=null)?ed:auto;
+  if(on){
+    const rows=Math.min(16,String(txt).split('\n').length+1);
+    return '<div class="edbox"><textarea class="inp edta" data-edta="'+esc(key)+'" spellcheck="false" rows="'+rows+'">'+esc(txt)+'</textarea><div class="rowb noprint"><button class="btn acc sm" data-edsave="'+esc(key)+'">💾 Guardar</button> <button class="btn sm" data-edcancel="1">Cancelar</button>'+(ed!=null?' <button class="btn sm" data-edauto="'+esc(key)+'">↺ Volver al automático</button>':'')+'</div><p class="hint noprint">Cada línea es una cuerda (e B G D A E). El número es el traste; 0 es cuerda al aire. Podés cambiar números o borrar notas.</p></div>';
+  }
+  let h='<pre class="tab">'+esc(txt)+'</pre><div class="rowb noprint"><button class="btn sm" data-ed="'+esc(key)+'">✏️ Editar</button>';
+  if(ed!=null){
+    h+=' <button class="btn sm" data-edauto="'+esc(key)+'">↺ Volver al automático</button> <span class="hint">editado por vos</span>';
+    const at=(s.armoEdTr||{})[key];
+    if(at!=null&&mod12(at)!==mod12(S.tr))h+='<span class="hint" style="color:#a33"> · lo escribiste en otro tono: si no coincide, tocá «Volver al automático».</span>';
+  }
+  return h+'</div>';
+}
+/* Intro arriba, relleno al final de cada estrofa, nota de paso entre acordes: todo dentro de la letra */
+function armoInline(s,sm,ki){
+  const o=armoOpts();const list=chordList(sm.model);
+  const names=list.map(c=>transChord(c.c,S.tr,ki.fl));
+  if(o.bajos){
+    for(let i=0;i+1<names.length;i++){
+      if(names[i]===names[i+1])continue;
+      const m=passMid(bassPc(names[i]),bassPc(names[i+1]),ki);
+      if(m!=null)list[i].pb=pcName(m,ki.fl);
+    }
+  }
+  const ex={pre:'',after:{}};
+  const es=(o.intro||o.relleno)?armoEscala(ki):null;
+  if(o.intro&&es){
+    ex.pre='<div class="fill"><div class="fh">🎸 Intro · antes de empezar</div>'+edBlock(s,'intro',es.lick.replace(/\s+$/,''))+(es.hi?'<p class="hint noprint">Posición alta: probá con cejilla.</p>':'')+'</div>';
+  }
+  if(o.relleno&&es){
+    let last=null,k=0;
+    const model=sm.model;
+    let li2=0;const segIdx=new Map();list.forEach((c,i)=>segIdx.set(c,i));
+    for(let li=0;li<model.length;li++){
+      const L=model[li];
+      if(L.t==='cl'){L.s.forEach(g=>{if(g.c&&!g.mk&&segIdx.has(g))last=names[segIdx.get(g)];});}
+      const nx=model[li+1];
+      const isLine=(L.t==='cl'||L.t==='txt')&&(L.t==='cl'||(L.x||'').trim());
+      if(isLine&&nx&&nx.t==='blank'&&last&&k<12){
+        let more=false;for(let j=li+2;j<model.length;j++){if(model[j].t==='cl'||(model[j].t==='txt'&&(model[j].x||'').trim())){more=true;break;}}
+        if(!more)continue;
+        const f=armoFill(last,es);
+        if(f){ex.after[li]='<div class="fill"><div class="fh">🎶 Relleno · sobre '+esc(last)+'</div>'+edBlock(s,'f'+k,f)+'</div>';k++;}
+      }
+    }
+  }
+  return ex;
+}
+
 function armoHtml(s,sm,ki){
   const o=armoOpts();
   const names=chordList(sm.model).map(c=>transChord(c.c,S.tr,ki.fl));
@@ -629,13 +714,14 @@ function armoHtml(s,sm,ki){
   let x='<details class="box" open><summary>✨ Armonización · qué agregar</summary><div class="dbody">'
    +'<label class="aopt"><input type="checkbox" data-ao="bajos"'+(o.bajos?' checked':'')+'> Bajos de paso</label> '
    +'<label class="aopt"><input type="checkbox" data-ao="arp"'+(o.arp?' checked':'')+'> Arpegio</label> '
-   +'<label class="aopt"><input type="checkbox" data-ao="intro"'+(o.intro?' checked':'')+'> Intro y escala</label>'
+   +'<label class="aopt"><input type="checkbox" data-ao="intro"'+(o.intro?' checked':'')+'> Intro y escala</label> '
+   +'<label class="aopt"><input type="checkbox" data-ao="relleno"'+(o.relleno?' checked':'')+'> Rellenos entre estrofas</label>'
    +'<p style="margin:.5rem 0 .2rem"><label>Patrón de arpegio: <select class="inp" data-ao="pat" style="width:auto;display:inline-block"><option value="auto"'+(o.pat==='auto'?' selected':'')+'>Automático (según el compás)</option>'
    +Object.keys(PATS).map(k=>'<option value="'+k+'"'+(o.pat===k?' selected':'')+'>'+PATS[k].n+'</option>').join('')+'</select></label></p>'
    +'<p class="hint">Todo se arma con reglas, pensado para que sea tocable (posición abierta, hasta el traste 5 en los bajos). Probá, y apagá lo que no te guste. Es un punto de partida, no la única forma de tocarlo.</p></div></details>';
   if(o.bajos){
     const pb=passingBass(names,ki);
-    x+='<details class="box" open><summary>🎸 Bajos de paso</summary><div class="dbody">';
+    x+='<details class="box"><summary>🎸 Bajos de paso · lista (también están marcados en la letra)</summary><div class="dbody">';
     if(!pb.length)x+='<p class="hint">Este tema no tiene cambios de acorde donde convenga un bajo de paso.</p>';
     else{
       x+='<pre class="tab">';
@@ -651,14 +737,14 @@ function armoHtml(s,sm,ki){
   }
   if(o.arp){
     const ar=armoArpegios(names,pat);
-    x+='<details class="box" open><summary>🎼 Arpegio · '+esc(PATS[pat].n)+'</summary><div class="dbody"><pre class="tab">'+esc(ar.txt||'—')+'</pre>'
+    x+='<details class="box" open><summary>🎼 Arpegio · '+esc(PATS[pat].n)+'</summary><div class="dbody">'+edBlock(s,'arp',ar.txt||'—')
      +'<p class="hint">Cada acorde está escrito con el patrón elegido. Las notas son las mismas de tu diagrama; el bajo alterna entre las dos cuerdas graves cuando el patrón lo pide.'+(ar.hi?' Alguno está en posición alta: probá con cejilla.':'')+'</p></div></details>';
   }
   if(o.intro){
     const es=armoEscala(ki);
     if(es){
-      x+='<details class="box" open><summary>🎶 Intro y escala</summary><div class="dbody"><pre class="tab">'+esc(es.lick)+'</pre><pre class="tab">'+esc(es.scale)+'</pre>'
-       +'<p class="hint">La bajada sirve de intro, de puente entre estrofas o de cierre: tocala en corcheas y terminá en la tónica ('+esc(ki.name)+'). La escala de abajo es para improvisar encima.'+(es.hi?' Está en posición alta: con cejilla suena igual de lindo.':'')+'</p></div></details>';
+      x+='<details class="box"><summary>🎼 Escala para improvisar</summary><div class="dbody"><pre class="tab">'+esc(es.scale)+'</pre>'
+       +'<p class="hint">Son las notas que suenan bien en '+esc(ki.name)+'. Los rellenos de la letra salen de acá.'+(es.hi?' Está en posición alta: con cejilla suena igual de lindo.':'')+'</p></div></details>';
     }
   }
   return x;
@@ -887,9 +973,10 @@ function keyInfo(song,tr){
   const fl=keyFlats(pc,k.minor);
   return{origPc:k.pc,minor:k.minor,pc:pc,fl:fl,name:tr?keyName(pc,k.minor):song.key,orig:song.key};
 }
-function renderModel(model,n,fl){
+function renderModel(model,n,fl,ex){
   let h='';
-  model.forEach(L=>{
+  model.forEach((L,li)=>{
+    if(ex&&ex.pre&&li===0)h+=ex.pre;
     if(L.t==='blank')h+='<div class="ln blank"> </div>';
     else if(L.t==='sec')h+='<div class="ln sec">'+esc(L.x)+'</div><br>';
     else if(L.t==='txt')h+='<div class="ln">'+esc(L.x)+'</div>';
@@ -898,10 +985,11 @@ function renderModel(model,n,fl){
       h+='<div class="ln cl">';
       L.s.forEach(s=>{
         const name=s.c?(s.mk?s.c:transChord(s.c,n,fl)):'';
-        h+='<span class="sg"><span class="ch'+(s.mk?' mk':'')+'"'+(s.c&&!s.mk?' data-c="'+esc(name)+'"':'')+'>'+esc(name)+'</span><span class="sy">'+esc(s.x)+'</span></span>';
+        h+='<span class="sg"><span class="ch'+(s.mk?' mk':'')+'"'+(s.c&&!s.mk?' data-c="'+esc(name)+'"':'')+'>'+esc(name)+(s.pb?'<i class="pb" title="Bajo de paso: tocá esta nota grave antes del próximo acorde">›'+esc(s.pb)+'</i>':'')+'</span><span class="sy">'+esc(s.x)+'</span></span>';
       });
       h+='</div>';
     }
+    if(ex&&ex.after&&ex.after[li])h+=ex.after[li];
   });
   return h;
 }
@@ -939,7 +1027,8 @@ function renderSong(){
   const ki=keyInfo(s,S.tr);
   const sm=songModel(s,S.mode);
   $('#sheet').style.setProperty('--fs',S.prefs.fs+'px');
-  $('#sheet').innerHTML=renderModel(sm.model,S.tr,ki.fl);
+  const exm=(S.mode==='armo')?armoInline(s,sm,ki):null;
+  $('#sheet').innerHTML=renderModel(sm.model,S.tr,ki.fl,exm);
   $('#head').innerHTML='<h1>'+esc(s.title||'(sin título)')+'</h1><div class="meta">'+esc(s.author||'Autor sin cargar')+(s.genre?' · '+esc(s.genre):'')+(s.meter?' · '+esc(s.meter):'')+' · <b>'+(S.mode==='armo'?'Versión Armonización':S.mode==='maestro'?'Versión Maestro':'Versión Fogón')+'</b>'+'</div>';
   $('#keyShow').innerHTML=esc(ki.name)+'<i>orig. '+esc(ki.orig)+'</i>';
   $('#tbKey').textContent='Tono '+ki.name;
@@ -1083,6 +1172,16 @@ function bind(){
   on('#mFogon','click',()=>setMode('fogon'));
   on('#mMaestro','click',()=>setMode('maestro'));
   on('#mArmo','click',()=>setMode('armo'));
+  document.addEventListener('click',e=>{
+    const t=e.target.closest('[data-ed],[data-edsave],[data-edcancel],[data-edauto]');if(!t)return;
+    const s=cur();if(!s)return;
+    if(t.dataset.ed){S.edKey=t.dataset.ed;S.edSong=s.id;renderSong();return;}
+    if(t.dataset.edcancel){S.edKey=null;renderSong();return;}
+    if(t.dataset.edsave){const k=t.dataset.edsave;const ta=document.querySelector('[data-edta="'+k+'"]');
+      if(ta){s.armoEd=Object.assign({},s.armoEd||{});s.armoEd[k]=ta.value;s.armoEdTr=Object.assign({},s.armoEdTr||{});s.armoEdTr[k]=S.tr;s.upd=Date.now();}
+      S.edKey=null;save();renderSong();toast('✔ Guardado en este tema.');return;}
+    if(t.dataset.edauto){const k=t.dataset.edauto;if(s.armoEd)delete s.armoEd[k];if(s.armoEdTr)delete s.armoEdTr[k];s.upd=Date.now();S.edKey=null;save();renderSong();}
+  });
   $('#extra').addEventListener('change',e=>{const t=e.target.closest('[data-ao]');if(!t)return;const o=Object.assign({},S.prefs.armo||{});o[t.dataset.ao]=(t.type==='checkbox')?t.checked:t.value;S.prefs.armo=o;save();renderSong();});
   const fs=d=>{S.prefs.fs=Math.max(10,Math.min(44,S.prefs.fs+d));save();$('#sheet').style.setProperty('--fs',S.prefs.fs+'px');};
   on('#fMinus','click',()=>fs(-1.5));on('#fPlus','click',()=>fs(1.5));
@@ -1200,6 +1299,8 @@ function cleanSong(x){
   s.tr=Number.isFinite(+s.tr)?Math.round(+s.tr):0;
   s.mode=(s.mode==='maestro'||s.mode==='armo')?s.mode:'fogon';
   ['genre','meter','rhythm','intro'].forEach(k=>{s[k]=typeof s[k]==='string'?s[k]:'';});
+  if(s.armoEd&&typeof s.armoEd!=='object')delete s.armoEd;
+  if(s.armoEdTr&&typeof s.armoEdTr!=='object')delete s.armoEdTr;
   s.upd=Number.isFinite(+s.upd)?+s.upd:Date.now();
   return s;
 }
