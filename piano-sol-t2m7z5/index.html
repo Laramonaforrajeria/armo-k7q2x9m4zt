@@ -169,15 +169,6 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
   <h4>Repertorio</h4>
   <div style="display:flex;gap:.4rem"><input class="inp" id="flt" placeholder="🔎 Buscar tema…" style="flex:1;min-width:0"><button class="btn sm" id="favOnly" title="Mostrar solo favoritas">☆ Favoritas</button></div>
   <ul id="list"></ul>
-  <h4>Buscar letra con acordes</h4>
-  <div class="srch">
-   <input class="inp" id="qExt" placeholder="Título o artista…">
-   <a class="btn sm qa" id="qLC" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">LaCuerda</a>
-   <a class="btn sm qa" id="qCC" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Cifra Club</a>
-   <a class="btn sm qa" id="qCH" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Chordify</a>
-   <a class="btn sm qa" id="qGG" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Google</a>
-  </div>
-  <p class="hint" style="color:#cdb892">Se abre en una pestaña nueva. Copiá la letra con acordes y pegala en <b>➕ Agregar Tema</b>.</p>
   <h4>Instalar</h4>
   <p class="hint" style="color:#cdb892">Esta app funciona sin internet una vez abierta. Android: menú ⋮ de Chrome → «Instalar y crear acceso directo». iPhone: Safari → Compartir → «Añadir a pantalla de inicio». Si algo falla, tocá <b>🛠 Ayuda</b> arriba.</p>
  </aside>
@@ -236,7 +227,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
 <div id="toast"></div>
 
-<script id="seed" type="application/json">{"app":"CLARA","rev":1796159979757,"songs":[],"prefs":{"fs":18,"speed":30},"demo":false}</script>
+<script id="seed" type="application/json">{"app":"CLARA","rev":1796241109660,"songs":[],"prefs":{"fs":18,"speed":30},"demo":false}</script>
 <script>
 (function(){
 'use strict';
@@ -937,7 +928,6 @@ function bind(){
   const upQ=()=>{const v=($('#qExt').value||'').trim(),e=encodeURIComponent(v);
     $('#qLC').href=v?'https://acordes.lacuerda.net/busca.php?canc=0&exp='+e:'#';
     $('#qCC').href=v?'https://www.cifraclub.com/?q='+e:'#';
-    $('#qCH').href=v?'https://chordify.net/search/'+e:'#';
     $('#qGG').href=v?'https://www.google.com/search?q='+e+encodeURIComponent(' letra con acordes'):'#';};
   ['input','change','keyup','paste'].forEach(ev=>on('#qExt',ev,()=>setTimeout(upQ,0)));
   $$('.qa').forEach(a=>a.addEventListener('click',e=>{upQ();if(!($('#qExt').value||'').trim()){e.preventDefault();toast('Escribí qué buscar en «Título o artista…».');}}));
