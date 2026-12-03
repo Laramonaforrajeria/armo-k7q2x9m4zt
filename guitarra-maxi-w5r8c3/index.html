@@ -645,9 +645,25 @@ function auChain(c){
   m.connect(b1);b1.connect(b2);b2.connect(b3);b3.connect(lp);lp.connect(cp);cp.connect(c.destination);
   return m;
 }
+function auUnlock(c){
+  /* iPhone: el botón de silencio apaga el sonido web. Esto lo pasa a modo "reproducción" y destraba el audio */
+  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
+  try{
+    if(!AU.el){
+      const sr=8000,n=800,b=new Uint8Array(44+n*2),dv=new DataView(b.buffer);
+      const w=(o,t)=>{for(let k=0;k<t.length;k++)b[o+k]=t.charCodeAt(k);};
+      w(0,'RIFF');dv.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,n*2,true);
+      let bin='';for(let k=0;k<b.length;k++)bin+=String.fromCharCode(b[k]);
+      const a=new Audio('data:audio/wav;base64,'+btoa(bin));a.loop=true;a.setAttribute('playsinline','');AU.el=a;
+    }
+    const p=AU.el.play();if(p&&p.catch)p.catch(function(){});
+  }catch(e){}
+  try{const sb=c.createBuffer(1,1,22050),ss=c.createBufferSource();ss.buffer=sb;ss.connect(c.destination);ss.start(0);}catch(e){}
+}
 function auCtx(){
   if(!AU.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AU.ctx=new C();AU.out=auChain(AU.ctx);}
-  if(AU.ctx.state==='suspended'&&AU.ctx.resume)AU.ctx.resume();
+  auUnlock(AU.ctx);
+  if(AU.ctx.state!=='running'&&AU.ctx.resume){const p=AU.ctx.resume();if(p&&p.catch)p.catch(function(){});}
   return AU.ctx;
 }
 function ksBuf(c,midi){
@@ -683,7 +699,7 @@ function auNote(midi,t,vel,dur){
   src.connect(g);g.connect(AU.out);src.start(t);src.stop(t+dur+0.7);AU.nodes.push(src);
 }
 function auBtn(){const b=document.getElementById('mPlay');if(b)b.textContent=AU.playing?'⏹ Parar':'▶ Escuchar';}
-function auStop(){AU.nodes.forEach(n=>{try{n.stop(0);}catch(e){}});AU.nodes=[];AU.playing=false;clearTimeout(AU.tm);auBtn();}
+function auStop(){AU.nodes.forEach(n=>{try{n.stop(0);}catch(e){}});AU.nodes=[];AU.playing=false;clearTimeout(AU.tm);try{if(AU.el)AU.el.pause();}catch(e){}auBtn();}
 function auEd(){const v=armoOpts().vel;return v==='lento'?0.42:(v==='rapido'?0.21:0.30);}
 function tabToCols(txt){
   const cols=[];
@@ -717,12 +733,13 @@ function auPlayCols(cols,ed,t0){
 }
 function auRun(colsList){
   const c=auCtx();if(!c){toast('Este navegador no puede reproducir sonido.');return;}
-  auStop();
+  auStop();try{if(AU.el){const p=AU.el.play();if(p&&p.catch)p.catch(function(){});}}catch(e){}
   colsList.forEach(cl=>auWarm(c,cl.cols));
   AU.playing=true;auBtn();
   const ed=auEd();let t=c.currentTime+0.15;
   colsList.forEach(cl=>{t=auPlayCols(cl.cols,ed,t);if(cl.gap)t+=ed;});
-  AU.tm=setTimeout(()=>{AU.playing=false;AU.nodes=[];auBtn();},Math.max(300,(t-c.currentTime+0.9)*1000));
+  AU.tm=setTimeout(()=>{AU.playing=false;AU.nodes=[];try{if(AU.el)AU.el.pause();}catch(e){}auBtn();},Math.max(300,(t-c.currentTime+0.9)*1000));
+  setTimeout(()=>{if(AU.playing&&AU.ctx.state!=='running')toast('No suena: fijate que el botón de silencio del costado del celular esté apagado y el volumen subido.',6000);},1200);
 }
 function auPlayTab(txt){const cols=tabToCols(txt);if(!cols.length){toast('No encontré notas para tocar en ese bloque.');return;}auRun([{cols:cols}]);}
 function auPlaySong(items){
