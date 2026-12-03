@@ -620,14 +620,16 @@ function armoEscala(ki){
     if(!best||score>best.score)best={w:w,notes:notes,score:score};
   }
   if(!best)return null;
+  /* misma nota (mismo tono) en dos cuerdas: dejar solo la de menor traste */
+  {const seen={};best.notes.sort((a,b)=>a.fr-b.fr).forEach(n=>{if(!seen[n.midi])seen[n.midi]=n;});best.notes=Object.keys(seen).map(k=>seen[k]);}
   const asc=best.notes.slice().sort((a,b)=>a.midi-b.midi);
   const down=best.notes.filter(n=>n.st>=2).sort((a,b)=>b.midi-a.midi);
-  let cut=-1;for(let i=0;i<down.length;i++){if(down[i].t&&i>=5){cut=i;break;}}
-  let lick;
-  if(cut>=0){lick=down.slice(Math.max(0,cut-7),cut+1);}
-  else{lick=down.slice(0,Math.min(8,down.length));}
+  const up=down.slice().reverse();
+  let s0=up.findIndex(n=>n.t);if(s0<0)s0=0;
+  const pk=Math.min(up.length-1,8);
+  const sub=up.slice(0,pk+1),baj=up.slice(s0,pk).reverse();
   const toCols=arr=>arr.map(n=>{const col=[null,null,null,null,null,null];col[n.st]=n.fr;return col;});
-  return{notes:best.notes,w:best.w,scale:tabBlock([{h:'Escala pentatónica '+(ki.minor?'menor':'mayor')+' de '+ki.name,cols:toCols(asc)}]),lick:tabBlock([{h:'Bajada para intro / puente',cols:toCols(lick)}]),hi:best.w>6};
+  return{notes:best.notes,w:best.w,scale:tabBlock([{h:'Escala pentatónica '+(ki.minor?'menor':'mayor')+' de '+ki.name,cols:toCols(asc)}]),lick:tabBlock([{h:'Intro: subida',cols:toCols(sub)}])+'\n'+tabBlock([{h:'Intro: bajada',cols:toCols(baj)}]),hi:best.w>6};
 }
 
 
