@@ -67,6 +67,16 @@ header .sp{flex:1}
 .ch[data-c]:hover,.ch.pin{background:rgba(154,27,27,.14);outline:1px solid rgba(154,27,27,.35)}
 .ch.mk{color:#6b5236;font-weight:400}
 .ch.arr{color:#1d5e2a}
+.arrbar{background:#fff7e6;border:1px solid #c9a97a;border-radius:8px;padding:.35rem .5rem;margin:.4rem 0}
+.arrbar .arh{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.arrbar .tmp{margin-left:auto;display:inline-flex;gap:.35rem;align-items:center;font-size:.92rem}
+.arrbar input[type=range]{width:130px}
+.chips{display:flex;flex-wrap:wrap;margin-top:.3rem}
+.chip{display:inline-flex;gap:.35rem;align-items:center;border:1px solid #a47a4a;border-radius:18px;padding:.3rem .7rem;margin:.15rem .3rem .15rem 0;cursor:pointer;background:#fff;min-height:38px;font-weight:600}
+.chip:has(input:checked){background:#cfe8c8;border-color:#1d5e2a}
+.chip small{color:#6b5236;font-weight:400}
+.arrinfo{margin-top:.3rem;font-size:.9rem}
+.arrx{margin:.35rem 0;padding-left:.4rem;border-left:3px solid #c9a97a}
 .sug{border:1px solid #c9a97a;border-radius:8px;padding:.5rem .6rem;margin:.45rem 0;display:flex;gap:.7rem;align-items:flex-start;background:rgba(255,255,255,.35)}
 .sug .st{flex:1 1 auto}
 .sug .st b{font-size:1.02rem}
@@ -979,17 +989,35 @@ function armoSugHtml(s,ki){
   return x+'<p class="hint">Si tildás «'+esc('séptima tritonal')+'» y «suspendido» para el mismo acorde, gana el tritonal.</p></div></details>';
 }
 
+function armoBarHtml(s,ki){
+  const A=window.__arr;if(!A)return '';
+  const o=armoOpts();const npm=Math.round(parseFloat(o.npm)||200);const sel=s.arr||{};
+  let h='<div class="arrbar noprint"><div class="arh"><b>🎨 Arreglar</b> <button class="btn sm" data-arrall="1">Todas</button> <button class="btn sm" data-arrall="0">Ninguna</button>'
+   +' <label class="tmp">Tempo <b id="npmv">'+npm+'</b> <input type="range" min="80" max="360" step="10" value="'+npm+'" data-ao="npm" title="Notas por minuto: izquierda más lento, derecha más rápido"></label></div>';
+  if(!A.order.length)return h+'<div class="hint">En este tema no hay ideas para sugerir.</div></div>';
+  h+='<div class="chips">';
+  A.order.forEach(k=>{
+    const g=A.sugs[k];
+    const t=g.rule==='dimp'?(g.from+' ›'+g.ins+'› '+g.next):(g.from+' → '+g.to);
+    h+='<label class="chip" title="'+esc(sugTitle(g,ki.fl))+'"><input type="checkbox" data-arr="'+esc(k)+'"'+(sel[k]?' checked':'')+'> <span>'+esc(t)+'</span> <small>×'+g.idx.length+'</small></label>';
+  });
+  h+='</div><details class="arrinfo"><summary>¿Qué hace cada una?</summary>';
+  A.order.forEach(k=>{h+='<div class="arrx">'+sugText(A.sugs[k],ki.fl)+'</div>';});
+  return h+'</details></div>';
+}
+function sugTitle(g,fl){return sugText(g,fl).replace(/<br>/g,' — ').replace(/<[^>]+>/g,'');}
+
 function armoHtml(s,sm,ki){
   const o=armoOpts();
   const names=chordList(sm.model).map(c=>segName(c,S.tr,ki.fl));
   const pat=patFor(s,o);
-  let x=armoSugHtml(s,ki)+'<details class="box" open><summary>✨ Armonización · qué agregar</summary><div class="dbody">'
+  let x='<details class="box" open><summary>✨ Armonización · qué agregar</summary><div class="dbody">'
    +'<label class="aopt"><input type="checkbox" data-ao="bajos"'+(o.bajos?' checked':'')+'> Bajos de paso</label> '
    +'<label class="aopt"><input type="checkbox" data-ao="arp"'+(o.arp?' checked':'')+'> Arpegio</label> '
    +'<label class="aopt"><input type="checkbox" data-ao="intro"'+(o.intro?' checked':'')+'> Intro y escala</label> '
    +'<label class="aopt"><input type="checkbox" data-ao="relleno"'+(o.relleno?' checked':'')+'> Rellenos entre estrofas</label>'
    +'<p style="margin:.5rem 0 .2rem"><label>Patrón de arpegio: <select class="inp" data-ao="pat" style="width:auto;display:inline-block"><option value="auto"'+(o.pat==='auto'?' selected':'')+'>Automático (según el compás)</option>'
-   +Object.keys(PATS).map(k=>'<option value="'+k+'"'+(o.pat===k?' selected':'')+'>'+PATS[k].n+'</option>').join('')+'</select></label> <label style="display:block;margin-top:.5rem">Tempo: <b id="npmv">'+Math.round(parseFloat(o.npm)||200)+'</b> notas por minuto <input type="range" min="80" max="360" step="10" value="'+(Math.round(parseFloat(o.npm)||200))+'" data-ao="npm" style="width:min(320px,90%);vertical-align:middle"> <span class="hint">(a la izquierda más lento, a la derecha más rápido; 200 es el de antes)</span></label></p>'
+   +Object.keys(PATS).map(k=>'<option value="'+k+'"'+(o.pat===k?' selected':'')+'>'+PATS[k].n+'</option>').join('')+'</select></label> </p>'
    +'<p class="hint">Todo se arma con reglas, pensado para que sea tocable (posición abierta, hasta el traste 5 en los bajos). Probá, y apagá lo que no te guste. Es un punto de partida, no la única forma de tocarlo.</p></div></details>';
   if(o.bajos){
     const pb=passingBass(names,ki);
@@ -1303,6 +1331,7 @@ function renderSong(){
   const exm=(S.mode==='armo')?armoInline(s,sm,ki):null;
   $('#sheet').innerHTML=renderModel(sm.model,S.tr,ki.fl,exm);
   $('#head').innerHTML='<h1>'+esc(s.title||'(sin título)')+'</h1><div class="meta">'+esc(s.author||'Autor sin cargar')+(s.genre?' · '+esc(s.genre):'')+(s.meter?' · '+esc(s.meter):'')+' · <b>'+(S.mode==='armo'?'Versión Armonización':S.mode==='maestro'?'Versión Maestro':'Versión Fogón')+'</b>'+'</div>';
+  if(S.mode==='armo')$('#head').insertAdjacentHTML('beforeend',armoBarHtml(s,ki));
   $('#keyShow').innerHTML=esc(ki.name)+'<i>orig. '+esc(ki.orig)+'</i>';
   $('#tbKey').textContent='Tono '+ki.name;
   const sel=$('#keySel');const names=ki.minor?KMIN:KMAJ;
@@ -1462,10 +1491,10 @@ function bind(){
       S.edKey=null;save();renderSong();toast('✔ Guardado en este tema.');return;}
     if(t.dataset.edauto){const k=t.dataset.edauto;if(s.armoEd)delete s.armoEd[k];if(s.armoEdTr)delete s.armoEdTr[k];s.upd=Date.now();S.edKey=null;save();renderSong();}
   });
-  $('#extra').addEventListener('input',e=>{const t=e.target.closest('[data-ao="npm"]');if(t){const v=$('#npmv');if(v)v.textContent=t.value;}});
-  $('#extra').addEventListener('change',e=>{const t=e.target.closest('[data-arr]');if(!t)return;const s=cur();if(!s)return;s.arr=Object.assign({},s.arr||{});if(t.checked)s.arr[t.dataset.arr]=1;else delete s.arr[t.dataset.arr];s.upd=Date.now();save();renderSong();});
-  $('#extra').addEventListener('click',e=>{const b=e.target.closest('[data-arrall]');if(!b)return;const s=cur();if(!s||!window.__arr)return;s.arr={};if(b.dataset.arrall==='1')window.__arr.order.forEach(k=>{s.arr[k]=1;});s.upd=Date.now();save();renderSong();});
-  $('#extra').addEventListener('change',e=>{const t=e.target.closest('[data-ao]');if(!t)return;const o=Object.assign({},S.prefs.armo||{});o[t.dataset.ao]=(t.type==='checkbox')?t.checked:t.value;S.prefs.armo=o;save();renderSong();});
+  document.addEventListener('input',e=>{const t=e.target.closest('[data-ao="npm"]');if(t){const v=$('#npmv');if(v)v.textContent=t.value;}});
+  document.addEventListener('change',e=>{const t=e.target.closest('[data-arr]');if(!t)return;const s=cur();if(!s)return;s.arr=Object.assign({},s.arr||{});if(t.checked)s.arr[t.dataset.arr]=1;else delete s.arr[t.dataset.arr];s.upd=Date.now();save();renderSong();});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-arrall]');if(!b)return;const s=cur();if(!s||!window.__arr)return;s.arr={};if(b.dataset.arrall==='1')window.__arr.order.forEach(k=>{s.arr[k]=1;});s.upd=Date.now();save();renderSong();});
+  document.addEventListener('change',e=>{const t=e.target.closest('[data-ao]');if(!t)return;const o=Object.assign({},S.prefs.armo||{});o[t.dataset.ao]=(t.type==='checkbox')?t.checked:t.value;S.prefs.armo=o;save();renderSong();});
   const fs=d=>{S.prefs.fs=Math.max(10,Math.min(44,S.prefs.fs+d));save();$('#sheet').style.setProperty('--fs',S.prefs.fs+'px');};
   on('#fMinus','click',()=>fs(-1.5));on('#fPlus','click',()=>fs(1.5));
   on('#asToggle','click',()=>{as.on?asStop():asStart();});
