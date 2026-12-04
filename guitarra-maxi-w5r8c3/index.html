@@ -708,7 +708,7 @@ function ksBuf(c,midi){
 function auNote(midi,t,vel,dur){
   const c=AU.ctx;const src=c.createBufferSource();src.buffer=ksBuf(c,midi);
   const g=c.createGain();g.gain.setValueAtTime(vel,t);g.gain.setTargetAtTime(0,t+dur,0.09);
-  src.connect(g);g.connect(AU.out);src.start(t);src.stop(t+dur+0.7);AU.nodes.push(src);
+  src.connect(g);g.connect(AU.out);src.start(t);src.stop(t+dur+0.7);src._t=t;AU.nodes.push(src);
 }
 function auBtn(){const b=document.getElementById('mPlay');if(b)b.textContent=AU.playing?'⏹ Parar':'▶ Escuchar';}
 function auStop(){AU.nodes.forEach(n=>{try{n.stop(0);}catch(e){}});AU.nodes=[];AU.playing=false;clearTimeout(AU.tm);try{if(AU.el)AU.el.pause();}catch(e){}auBtn();}
@@ -743,14 +743,39 @@ function auPlayCols(cols,ed,t0){
   });
   return t;
 }
+/* tempo en vivo: cada columna de notas tiene una posición u (1 unidad = 1 nota); al cambiar el tempo se reprograma lo que falta */
+function auSched(fromU,tFrom,ed){
+  const c=AU.ctx;
+  AU.seq.forEach(ev=>{
+    if(ev.u<fromU)return;
+    const t=tFrom+(ev.u-fromU)*ed;
+    ev.m.slice().sort((a,b)=>a-b).forEach((m,i)=>{auNote(m,t+i*0.014+Math.random()*0.006,0.5+Math.random()*0.12+(m<52?0.08:0),Math.max(0.9,ed*4));});
+  });
+  AU.base={t:tFrom,u:fromU,ed:ed};
+  clearTimeout(AU.tm);
+  AU.tm=setTimeout(()=>{AU.playing=false;AU.nodes=[];try{if(AU.el)AU.el.pause();}catch(e){}auBtn();},Math.max(300,(tFrom+(AU.endU-fromU)*ed-c.currentTime+0.9)*1000));
+}
+function auRetime(){
+  if(!AU.playing||!AU.seq||!AU.base||!AU.ctx)return false;
+  const c=AU.ctx,now=c.currentTime,b=AU.base,ned=auEd();
+  if(Math.abs(ned-b.ed)<1e-4)return false;
+  const u=b.u+(now+0.02-b.t)/b.ed;
+  let nu=Math.ceil(u);if(nu<b.u)nu=b.u;
+  if(nu>=AU.endU){return false;}
+  const tn=b.t+(nu-b.u)*b.ed;
+  AU.nodes=AU.nodes.filter(n=>{if(n._t!=null&&n._t>=tn-0.001){try{n.stop(0);}catch(e){}return false;}return true;});
+  auSched(nu,Math.max(tn,now+0.02),ned);
+  return true;
+}
 function auRun(colsList){
   const c=auCtx();if(!c){toast('Este navegador no puede reproducir sonido.');return;}
   auStop();try{if(AU.el){const p=AU.el.play();if(p&&p.catch)p.catch(function(){});}}catch(e){}
   colsList.forEach(cl=>auWarm(c,cl.cols));
   AU.playing=true;auBtn();
-  const ed=auEd();let t=c.currentTime+0.15;
-  colsList.forEach(cl=>{t=auPlayCols(cl.cols,ed,t);if(cl.gap)t+=ed;});
-  AU.tm=setTimeout(()=>{AU.playing=false;AU.nodes=[];try{if(AU.el)AU.el.pause();}catch(e){}auBtn();},Math.max(300,(t-c.currentTime+0.9)*1000));
+  AU.seq=[];let u=0;
+  colsList.forEach(cl=>{cl.cols.forEach(col=>{if(col.length)AU.seq.push({u:u,m:col});u++;});if(cl.gap)u++;});
+  AU.endU=u;
+  auSched(0,c.currentTime+0.15,auEd());
   setTimeout(()=>{if(AU.playing&&AU.ctx.state!=='running')toast('No suena: fijate que el botón de silencio del costado del celular esté apagado y el volumen subido.',6000);},1200);
 }
 function auPlayTab(txt){const cols=tabToCols(txt);if(!cols.length){toast('No encontré notas para tocar en ese bloque.');return;}auRun([{cols:cols}]);}
@@ -1491,7 +1516,7 @@ function bind(){
       S.edKey=null;save();renderSong();toast('✔ Guardado en este tema.');return;}
     if(t.dataset.edauto){const k=t.dataset.edauto;if(s.armoEd)delete s.armoEd[k];if(s.armoEdTr)delete s.armoEdTr[k];s.upd=Date.now();S.edKey=null;save();renderSong();}
   });
-  document.addEventListener('input',e=>{const t=e.target.closest('[data-ao="npm"]');if(t){const v=$('#npmv');if(v)v.textContent=t.value;}});
+  document.addEventListener('input',e=>{const t=e.target.closest('[data-ao="npm"]');if(t){const v=$('#npmv');if(v)v.textContent=t.value;const o=Object.assign({},S.prefs.armo||{});o.npm=t.value;S.prefs.armo=o;auRetime();}});
   document.addEventListener('change',e=>{const t=e.target.closest('[data-arr]');if(!t)return;const s=cur();if(!s)return;s.arr=Object.assign({},s.arr||{});if(t.checked)s.arr[t.dataset.arr]=1;else delete s.arr[t.dataset.arr];s.upd=Date.now();save();renderSong();});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-arrall]');if(!b)return;const s=cur();if(!s||!window.__arr)return;s.arr={};if(b.dataset.arrall==='1')window.__arr.order.forEach(k=>{s.arr[k]=1;});s.upd=Date.now();save();renderSong();});
   document.addEventListener('change',e=>{const t=e.target.closest('[data-ao]');if(!t)return;const o=Object.assign({},S.prefs.armo||{});o[t.dataset.ao]=(t.type==='checkbox')?t.checked:t.value;S.prefs.armo=o;save();renderSong();});
@@ -1763,7 +1788,7 @@ if(S.sel){const s=cur();S.tr=mod12(s.tr||0);S.mode=(s.mode==='maestro'||s.mode==
 renderAll();
 try{const h=location.hash;if(h.indexOf('#import=')===0){const txt=decodeURIComponent(h.slice(8));history.replaceState(null,'',location.pathname+location.search);if(txt.trim())setTimeout(()=>{openEditor(true,txt);toast('✔ Letra traída. Revisá el título y tocá Guardar.',4500);},300);}}catch(e){}
 if(window.__corrupt)setTimeout(()=>toast('⚠ Tus datos guardados estaban dañados. Se guardó una copia aparte: tocá 🛠 Ayuda.',7000),600);
-window.__armo={armoArr:armoArr,segName:segName,selectSong:selectSong,renderSong:renderSong,cur:cur,save:save,armoIntro:armoIntro,armoFill:armoFill,passMid:passMid,keyInfo:keyInfo,AU:AU,auChain:auChain,auNote:auNote,ksBuf:ksBuf,tabToCols:tabToCols,barCols:barCols,auPlayCols:auPlayCols,extractMeta:extractMeta,cleanSong:cleanSong,selfTest:selfTest,parseText:parseText,modelToText:modelToText,transChord:transChord,parseChord:parseChord,parseKey:parseKey,shapeFor:shapeFor,svgChord:svgChord,guessKey:guessKey,renderModel:renderModel,songModel:songModel,convertChordPro:convertChordPro,normalizeImport:normalizeImport,S:S,qType:qType,funcText:funcText,keyInfo:keyInfo,setTr:setTr,fogonize:fogonize};
+window.__armo={auRetime:auRetime,auRun:auRun,auPlaySong:auPlaySong,armoArr:armoArr,segName:segName,selectSong:selectSong,renderSong:renderSong,cur:cur,save:save,armoIntro:armoIntro,armoFill:armoFill,passMid:passMid,keyInfo:keyInfo,AU:AU,auChain:auChain,auNote:auNote,ksBuf:ksBuf,tabToCols:tabToCols,barCols:barCols,auPlayCols:auPlayCols,extractMeta:extractMeta,cleanSong:cleanSong,selfTest:selfTest,parseText:parseText,modelToText:modelToText,transChord:transChord,parseChord:parseChord,parseKey:parseKey,shapeFor:shapeFor,svgChord:svgChord,guessKey:guessKey,renderModel:renderModel,songModel:songModel,convertChordPro:convertChordPro,normalizeImport:normalizeImport,S:S,qType:qType,funcText:funcText,keyInfo:keyInfo,setTr:setTr,fogonize:fogonize};
 })();
 </script>
 </body>
