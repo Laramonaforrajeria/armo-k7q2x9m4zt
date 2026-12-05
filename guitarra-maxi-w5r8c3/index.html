@@ -549,7 +549,7 @@ function maestrize(list){
 
 /* ===== ARMONIZACIÓN: bajos de paso, arpegios, intro y escala (todo por reglas, sin internet) ===== */
 const OPEN_MIDI=[40,45,50,55,59,64];
-const ARMO_DEF={bajos:true,arp:true,intro:true,relleno:true,pat:'auto',vel:'normal'};
+const ARMO_DEF={bajos:true,arp:true,intro:true,relleno:true,verRell:false,pat:'auto',vel:'normal'};
 function armoOpts(){return Object.assign({},ARMO_DEF,S.prefs.armo||{});}
 const PATS={
  bal:{n:'Balada 4/4 · ocho notas',ev:[['B'],['g'],['b'],['g'],['B2'],['g'],['b'],['g']]},
@@ -927,7 +927,7 @@ function armoInline(s,sm,ki){
         let more=false;for(let j=li+2;j<model.length;j++){if(model[j].t==='cl'||(model[j].t==='txt'&&(model[j].x||'').trim())){more=true;break;}}
         if(more){
           const f=armoFill(last,es);
-          if(f){ex.after[li]='<div class="fill"><div class="fh">🎶 Relleno · sobre '+esc(last)+'</div>'+edBlock(s,'f'+k,f)+'</div>';ex.play.push({t:'tab',txt:(eds['f'+k]!=null?eds['f'+k]:f)});k++;}
+          if(f){if(o.verRell)ex.after[li]='<div class="fill"><div class="fh">🎶 Relleno · sobre '+esc(last)+'</div>'+edBlock(s,'f'+k,f)+'</div>';ex.play.push({t:'tab',txt:(eds['f'+k]!=null?eds['f'+k]:f)});k++;}
         }
       }
     }
@@ -1019,7 +1019,8 @@ function armoBarHtml(s,ki){
   const A=window.__arr;if(!A)return '';
   const o=armoOpts();const npm=Math.round(parseFloat(o.npm)||200);const sel=s.arr||{};
   let h='<div class="arrbar noprint"><div class="arh"><b>🎨 Arreglar</b> <button class="btn sm" data-arrall="1">Todas</button> <button class="btn sm" data-arrall="0">Ninguna</button>'
-   +' <label class="tmp">Tempo <b id="npmv">'+npm+'</b> <input type="range" min="80" max="360" step="10" value="'+npm+'" data-ao="npm" title="Notas por minuto: izquierda más lento, derecha más rápido"></label></div>';
+   +' <label class="tmp" title="Mostrar los rellenos escritos entre estrofas (suenan igual aunque estén ocultos)"><input type="checkbox" data-ao="verRell"'+(o.verRell?' checked':'')+'> Ver rellenos</label>'
+   +' <label class="tmp" style="margin-left:.4rem">Tempo <b id="npmv">'+npm+'</b> <input type="range" min="80" max="360" step="10" value="'+npm+'" data-ao="npm" title="Notas por minuto: izquierda más lento, derecha más rápido"></label></div>';
   if(!A.order.length)return h+'<div class="hint">En este tema no hay ideas para sugerir.</div></div>';
   h+='<div class="chips">';
   A.order.forEach(k=>{
