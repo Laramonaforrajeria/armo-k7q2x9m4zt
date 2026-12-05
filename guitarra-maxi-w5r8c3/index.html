@@ -728,9 +728,9 @@ function tabToCols(txt){
   });
   return cols;
 }
-function barCols(name,pat,pb){
+function barCols(name,pat,pb,half){
   const a=arpegioFor(name,pat);if(!a)return[];
-  const cols=a.cols.map(col=>{const m=[];col.forEach((f,si)=>{if(f!=null)m.push(OPEN_MIDI[si]+f);});return m;});
+  const cols=(half?a.cols.slice(0,Math.max(2,Math.ceil(a.cols.length/2))):a.cols).map(col=>{const m=[];col.forEach((f,si)=>{if(f!=null)m.push(OPEN_MIDI[si]+f);});return m;});
   if(pb!=null){const bp=bassPos(pb),si={6:0,5:1,4:2}[bp.str];cols[cols.length-1]=[OPEN_MIDI[si]+bp.fr];}
   return cols;
 }
@@ -781,7 +781,7 @@ function auRun(colsList){
 function auPlayTab(txt){const cols=tabToCols(txt);if(!cols.length){toast('No encontré notas para tocar en ese bloque.');return;}auRun([{cols:cols}]);}
 function auPlaySong(items){
   const list=[];
-  (items||[]).forEach(it=>{const cols=it.t==='tab'?tabToCols(it.txt):barCols(it.name,it.pat,it.pb);if(cols.length)list.push({cols:cols,gap:it.t==='tab'});});
+  (items||[]).forEach(it=>{const cols=it.t==='tab'?tabToCols(it.txt):barCols(it.name,it.pat,it.pb,it.half);if(cols.length)list.push({cols:cols,gap:it.t==='tab'});});
   if(!list.length){toast('No hay nada para tocar en este tema.');return;}
   auRun(list);
 }
@@ -911,14 +911,15 @@ function armoInline(s,sm,ki){
   const pat=patFor(s,o),eds=s.armoEd||{};window.__armoKey=ki;
   if(o.intro&&es){
     window.__armoKey=ki;const auto=(armoIntro(ki,names,pat)||es.lick).replace(/\s+$/,'');
-    ex.pre='<div class="fill"><div class="fh">🎸 Intro · armada con los acordes del tema</div>'+edBlock(s,'intro',auto)+(es.hi?'<p class="hint noprint">Posición alta: probá con cejilla.</p>':'')+'</div>';
+    const introOpen=(S.introOpen!=null)?S.introOpen:(window.innerWidth>=700);
+    ex.pre='<details id="introDet" class="fill"'+(introOpen?' open':'')+'><summary class="fh" style="cursor:pointer">🎸 Intro · armada con los acordes del tema (tocá para '+(introOpen?'plegar':'abrir')+')</summary>'+edBlock(s,'intro',auto)+(es.hi?'<p class="hint noprint">Posición alta: probá con cejilla.</p>':'')+'</details>';
     ex.play.push({t:'tab',txt:(eds.intro!=null?eds.intro:auto)});
   }
   let last=null,k=0;
   const model=sm.model,segIdx=new Map();list.forEach((c,i)=>segIdx.set(c,i));
   for(let li=0;li<model.length;li++){
     const L=model[li];
-    if(L.t==='cl'){L.s.forEach(g=>{if(g.c&&!g.mk&&segIdx.has(g)){const i=segIdx.get(g);last=names[i];ex.play.push({t:'bar',name:names[i],pat:pat,pb:(g.pbp!=null?g.pbp:null)});if(g.ins)ex.play.push({t:'bar',name:g.ins,pat:pat,pb:null});}});}
+    if(L.t==='cl'){L.s.forEach(g=>{if(g.c&&!g.mk&&segIdx.has(g)){const i=segIdx.get(g);last=names[i];ex.play.push({t:'bar',name:names[i],pat:pat,pb:(g.pbp!=null?g.pbp:null)});if(g.ins)ex.play.push({t:'bar',name:g.ins,pat:pat,pb:null,half:true});}});}
     if(o.relleno&&es){
       const nx=model[li+1];
       const isLine=(L.t==='cl'||L.t==='txt')&&(L.t==='cl'||(L.x||'').trim());
@@ -1788,6 +1789,7 @@ if(S.sel){const s=cur();S.tr=mod12(s.tr||0);S.mode=(s.mode==='maestro'||s.mode==
 renderAll();
 try{const h=location.hash;if(h.indexOf('#import=')===0){const txt=decodeURIComponent(h.slice(8));history.replaceState(null,'',location.pathname+location.search);if(txt.trim())setTimeout(()=>{openEditor(true,txt);toast('✔ Letra traída. Revisá el título y tocá Guardar.',4500);},300);}}catch(e){}
 if(window.__corrupt)setTimeout(()=>toast('⚠ Tus datos guardados estaban dañados. Se guardó una copia aparte: tocá 🛠 Ayuda.',7000),600);
+document.addEventListener('toggle',function(e){var t=e.target;if(t&&t.id==='introDet'){S.introOpen=t.open;}},true);
 window.__armo={auRetime:auRetime,auRun:auRun,auPlaySong:auPlaySong,armoArr:armoArr,segName:segName,selectSong:selectSong,renderSong:renderSong,cur:cur,save:save,armoIntro:armoIntro,armoFill:armoFill,passMid:passMid,keyInfo:keyInfo,AU:AU,auChain:auChain,auNote:auNote,ksBuf:ksBuf,tabToCols:tabToCols,barCols:barCols,auPlayCols:auPlayCols,extractMeta:extractMeta,cleanSong:cleanSong,selfTest:selfTest,parseText:parseText,modelToText:modelToText,transChord:transChord,parseChord:parseChord,parseKey:parseKey,shapeFor:shapeFor,svgChord:svgChord,guessKey:guessKey,renderModel:renderModel,songModel:songModel,convertChordPro:convertChordPro,normalizeImport:normalizeImport,S:S,qType:qType,funcText:funcText,keyInfo:keyInfo,setTr:setTr,fogonize:fogonize};
 })();
 </script>
