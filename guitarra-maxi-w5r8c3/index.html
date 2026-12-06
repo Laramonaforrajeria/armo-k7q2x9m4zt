@@ -1693,20 +1693,39 @@ function openFind(){
   const q0=($('#qExt')&&$('#qExt').value)||'';
   let h='<div class="hlp"><h2>🔎 Buscar canción</h2>';
   h+='<div class="rowb" style="flex-wrap:nowrap;gap:.4rem"><input class="inp" id="fq" placeholder="Título o artista…" autocomplete="off" enterkeyhint="search" style="flex:1;min-width:0;font-size:1.05rem" value="'+esc(q0)+'"><button class="btn acc" id="fGo" style="font-size:1.05rem">Buscar</button></div>';
-  h+='<p class="hint" id="fst" style="margin:.5rem 0">Escribí y tocá Buscar. Elegís la canción y se carga sola.</p><div id="fres"></div>';
+  h+='<p class="hint" id="fst" style="margin:.5rem 0">Escribí título y/o artista. Para varias canciones a la vez, separalas con + . Elegís la canción y se carga sola.</p><div id="fres"></div>';
   h+='<details style="margin-top:.7rem"><summary>¿No está? Buscar en otras páginas</summary><div class="rowb" id="fbtns" style="margin:.6rem 0"></div><p class="hint">Si la copiás de ahí, usá tu favorito <b>Traer letra</b>.</p><div class="rowb"><button class="btn" id="fGuide">🔖 Cómo se arma «Traer letra»</button></div></details>';
   h+='<div class="rowb" style="margin-top:.6rem"><button class="btn" id="fClose">Cerrar</button></div></div>';
   openModal(h);
   const st=t=>{const e=$('#fst');if(e)e.textContent=t;};
+  const STOP=/^(de|del|la|el|los|las|y|e|en|a|con|por|para|un|una|me|te|tu|mi|su|que)$/;
+  const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const variants=p=>{const w=p.trim().split(/\s+/).filter(Boolean),o=[];for(let n=w.length;n>=1;n--){const last=norm(w[n-1]);if(n<w.length&&(STOP.test(last)||w.slice(0,n).join(' ').length<4))continue;o.push(w.slice(0,n).join(' '));}return o;};
+  const getQ=q=>fetch(WKR+'?q='+encodeURIComponent(q)).then(r=>r.json());
+  const searchPart=async p=>{
+    const vs=variants(p);
+    for(const v of vs){const d=await getQ(v);if(d&&d.ok&&d.r&&d.r.length){
+      const left=norm(p).split(/\s+/).filter(x=>x.length>2&&!STOP.test(x)&&norm(v).indexOf(x)<0);
+      const sc=x=>{const h=norm(x.t+' '+x.a+' '+x.u);return left.reduce((n,w)=>n+(h.indexOf(w)>=0?1:0),0);};
+      const r=d.r.map((x,i)=>({x:x,i:i,s:sc(x)})).sort((m,n)=>(n.s-m.s)||(m.i-n.i)).map(m=>m.x);
+      return {p:p,v:v,r:r};}}
+    return {p:p,v:p,r:[]};
+  };
   const doSearch=()=>{
     const v=(($('#fq')||{}).value||'').trim();if(!v){toast('Escribí qué buscar.');return;}
     if($('#qExt'))$('#qExt').value=v;
-    st('Buscando…');const box=$('#fres');if(box)box.innerHTML='';
-    fetch(WKR+'?q='+encodeURIComponent(v)).then(r=>r.json()).then(d=>{
+    const parts=v.split(/\s*(?:\+|,|;|\/|&|\n)\s*/).map(x=>x.trim()).filter(Boolean).slice(0,6);
+    st('Buscando'+(parts.length>1?' '+parts.length+' canciones':'')+'…');const box=$('#fres');if(box)box.innerHTML='';
+    const full=async p=>{const g=await searchPart(p);const out=[g];if(g.r.length&&g.v!==p){const rest=p.slice(g.v.length).trim();if(variants(rest).length&&rest.split(/\s+/).filter(w=>!STOP.test(norm(w))).length>=2)out.push(await searchPart(rest));}return out;};
+    Promise.all(parts.map(full)).then(gg=>{const gs=[].concat.apply([],gg);
       const bx=$('#fres');if(!bx)return;
-      if(!d.ok||!d.r||!d.r.length){st('No encontré nada. Probá con menos palabras (solo el título) o buscá en otras páginas, abajo.');return;}
-      st('Tocá la canción que querés:');
-      d.r.forEach(x=>{const b=document.createElement('button');b.className='btn';b.style.cssText='display:block;width:100%;text-align:left;margin:.3rem 0;padding:.6rem .8rem';b.innerHTML='<b>'+esc(x.t)+'</b><br><span style="opacity:.75;font-size:.85em">'+esc(x.a)+'</span>';b.addEventListener('click',()=>pick(x));bx.appendChild(b);});
+      const found=gs.filter(g=>g.r.length).length;
+      if(!found){st('No encontré nada en acordesweb. Probá con el título solo, o tocá «¿No está? Buscar en otras páginas», abajo.');return;}
+      st(found<gs.length?'Encontré '+found+' de '+gs.length+'. Tocá la canción que querés:':'Tocá la canción que querés:');
+      gs.forEach(g=>{
+        if(gs.length>1||g.v!==g.p){const h=document.createElement('div');h.style.cssText='margin:.7rem 0 .2rem;font-weight:700';h.textContent=g.r.length?('«'+g.p+'»'+(g.v!==g.p?' (busqué «'+g.v+'»)':'')):('«'+g.p+'»: no encontré. Probá en otras páginas, abajo.');bx.appendChild(h);}
+        g.r.forEach(x=>{const b=document.createElement('button');b.className='btn';b.style.cssText='display:block;width:100%;text-align:left;margin:.3rem 0;padding:.6rem .8rem';b.innerHTML='<b>'+esc(x.t)+'</b><br><span style="opacity:.75;font-size:.85em">'+esc(x.a)+'</span>';b.addEventListener('click',()=>pick(x));bx.appendChild(b);});
+      });
     }).catch(()=>st('No pude conectarme. Revisá tu internet y probá de nuevo.'));
   };
   const pick=x=>{
