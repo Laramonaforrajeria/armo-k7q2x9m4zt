@@ -258,7 +258,7 @@ body.clean #player{display:none!important}
 <div id="cbTip"></div><div id="cleanbar"><button class="btn acc" id="cbPrint">🖨 Imprimir</button><button class="btn" id="cbExit">✕ Salir</button></div>
 
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
-<div id="player" class="noprint"><button class="btn play" id="btnPlay" data-play="1" title="Escuchar el tema desde donde quedó (o desde el acorde que tocaste)">▶ Escuchar</button><button class="btn" id="btnStop" data-stop="1" title="Parar">⏹ Parar</button><button class="btn" data-home="1" title="Volver al principio del tema">⏮ Inicio</button><label class="tmp" title="Cuántos acordes suenan por minuto: izquierda más lento, derecha más rápido">Velocidad <b id="cpmv">50</b> <input id="cpmSl" type="range" min="20" max="120" step="5" value="50" data-cpm="1"></label></div>
+<div id="player" class="noprint"><button class="btn play" id="btnPlay" data-play="1" title="Escuchar el tema desde donde quedó (o desde el acorde que tocaste)">▶ Escuchar</button><button class="btn" id="btnStop" data-stop="1" title="Parar">⏹ Parar</button><button class="btn" data-home="1" title="Volver al principio del tema">⏮ Inicio</button><label class="tmp" title="Cuántos acordes suenan por minuto: izquierda más lento, derecha más rápido">Velocidad <input id="cpmNum" type="number" min="10" max="240" step="5" value="50" inputmode="numeric" data-cpm="1" style="width:4.2em"> <input id="cpmSl" type="range" min="20" max="120" step="5" value="50" data-cpm="1"></label></div>
 <div id="toast"></div>
 
 <script id="seed" type="application/json">{"app":"CLARA","rev":1796242517043,"songs":[],"prefs":{"fs":18,"speed":30},"demo":false}</script>
@@ -808,7 +808,7 @@ function renderSong(){
   $('#head').innerHTML='<h1>'+esc(s.title||'(sin título)')+'</h1><div class="meta">'+esc(s.author||'Autor sin cargar')+(s.genre?' · '+esc(s.genre):'')+(s.meter?' · '+esc(s.meter):'')+' · <b>'+(S.mode==='maestro'?'Versión Maestro':'Versión Fogón')+'</b>'+'</div>';
   $('#arrbar').innerHTML=armoBarHtml(s,ki);
   if(AU.on)auHi();
-  {const pl=$('#player');if(pl)pl.style.display='flex';document.body.classList.add('hasplayer');const cp=Math.round(+S.prefs.cpm)||50,sl=$('#cpmSl'),cv=$('#cpmv');if(sl)sl.value=cp;if(cv)cv.textContent=cp;}
+  {const pl=$('#player');if(pl)pl.style.display='flex';document.body.classList.add('hasplayer');const cp=Math.round(+S.prefs.cpm)||50,sl=$('#cpmSl'),cv=$('#cpmNum');if(sl)sl.value=cp;if(cv&&document.activeElement!==cv)cv.value=cp;}
   $('#keyShow').innerHTML=esc(ki.name)+'<i>orig. '+esc(ki.orig)+'</i>';
   $('#tbKey').textContent='Tono '+ki.name;
   const sel=$('#keySel');const names=ki.minor?KMIN:KMAJ;
@@ -1071,7 +1071,8 @@ document.addEventListener('click',e=>{
   const ci=e.target.closest('#sheet .ch.ins[data-ins]');if(ci){auSolo(ci.dataset.ins);return;}
   const cc=e.target.closest('#sheet .ch[data-c][data-i]');if(cc){auSolo(cc.dataset.c,+cc.dataset.i);return;}
 });
-document.addEventListener('input',e=>{const r=e.target.closest('[data-cpm]');if(!r)return;S.prefs.cpm=+r.value;save();const v=$('#cpmv');if(v)v.textContent=r.value;clearTimeout(AU.rs);AU.rs=setTimeout(auResync,70);});
+document.addEventListener('input',e=>{const r=e.target.closest('[data-cpm]');if(!r)return;let v=Math.round(+r.value);if(!(v>0))return;v=Math.max(10,Math.min(240,v));S.prefs.cpm=v;save();const sl=$('#cpmSl'),nm=$('#cpmNum');if(sl&&r!==sl)sl.value=v;if(nm&&r!==nm)nm.value=v;clearTimeout(AU.rs);AU.rs=setTimeout(auResync,70);});
+document.addEventListener('change',e=>{const r=e.target.closest('#cpmNum');if(!r)return;const v=Math.max(10,Math.min(240,Math.round(+r.value)||50));r.value=v;S.prefs.cpm=v;save();});
 window.__piano={armoArr:armoArr,AU:AU,auPlay:auPlay,auLoad:auLoad,S:S,renderSong:renderSong,selectSong:selectSong,shapeFor:shapeFor,qType:qType,INTERVALS:INTERVALS};
 
 /* ===================== TRANSPORTE ===================== */
