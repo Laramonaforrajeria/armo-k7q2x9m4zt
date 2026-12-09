@@ -1700,7 +1700,7 @@ function bind(){
   sheet.addEventListener('mouseout',e=>{if(e.target.closest('.ch[data-c]'))hideTip();});
   document.addEventListener('click',e=>{if(!document.body.classList.contains('clean'))return;const c=e.target.closest('#sheet .ch[data-c]');if(c)showTip(c);else hideTip();});
   sheet.addEventListener('mouseout',e=>{const c=e.target.closest('.ch[data-c]');if(c&&S.pin&&window.matchMedia('(hover:hover)').matches)showChord(S.pin,true);});
-  sheet.addEventListener('click',e=>{const c=e.target.closest('.ch[data-c]');if(!c)return;S.pin=c.dataset.c;showChord(S.pin);markPin();if(S.mode==='armo'){const sg=cur();if(sg&&AU.sid!==sg.id){AU.sid=sg.id;AU.resU=0;}auSolo(c.dataset.c,c.dataset.i!=null?+c.dataset.i:null);}});
+  sheet.addEventListener('click',e=>{const c=e.target.closest('.ch[data-c]');if(!c)return;S.pin=c.dataset.c;showChord(S.pin);markPin();if(S.mode==='armo'){const sg=cur();if(sg&&AU.sid!==sg.id){AU.sid=sg.id;AU.resU=0;}if(AU.playing&&!AU.solo&&c.dataset.i!=null){const mp=auUMap(S.armoPlay||[]);const fu=mp[+c.dataset.i];if(fu!=null){document.querySelectorAll('.ch.pos').forEach(e=>e.classList.remove('pos'));AU.resU=fu;auPlaySong(S.armoPlay||[],fu);return;}}auSolo(c.dataset.c,c.dataset.i!=null?+c.dataset.i:null);}});
   $('#extra').addEventListener('click',e=>{const c=e.target.closest('.card[data-c]');if(!c)return;S.pin=c.dataset.c;showChord(S.pin);markPin();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();document.body.classList.remove('clean');closeSide();$('#viewer').classList.remove('open');}});
 }
