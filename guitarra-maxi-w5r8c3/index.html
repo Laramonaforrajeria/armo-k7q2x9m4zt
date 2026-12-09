@@ -198,7 +198,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <body>
 <header id="top" class="wood">
  <button class="btn" id="btnMenu" aria-label="Repertorio">☰ Repertorio</button>
- <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v22g</small></div>
+ <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v22h</small></div>
  <span class="sp"></span>
  <button class="btn acc" id="btnFind">🔎 Buscar canción</button>
  <button class="btn acc" id="btnAdd">➕ Agregar Tema</button>
@@ -694,7 +694,7 @@ function auUnlock(c){
   try{const sb=c.createBuffer(1,1,22050),ss=c.createBufferSource();ss.buffer=sb;ss.connect(c.destination);ss.start(0);}catch(e){}
 }
 function auCtx(){
-  if(!AU.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AU.ctx=new C();AU.out=auChain(AU.ctx);}
+  if(!AU.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{AU.ctx=new C({latencyHint:'playback'});}catch(e){AU.ctx=new C();}AU.out=auChain(AU.ctx);}
   auUnlock(AU.ctx);
   if(AU.ctx.state!=='running'&&AU.ctx.resume){const p=AU.ctx.resume();if(p&&p.catch)p.catch(function(){});}
   return AU.ctx;
