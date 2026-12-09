@@ -67,6 +67,9 @@ header .sp{flex:1}
 .ch.mk{color:#6b5236;font-weight:400}
 .ch.arr{color:#1d5e2a}
 .ch.pos{outline:2px dashed #9a1b1b}
+.ch.play{background:#ffe08a;outline:2px solid #c9892b;border-radius:4px}
+.fill.play{background:#fff0b8;outline:3px solid #c9892b;border-radius:6px}
+#player input[type=number]{color:#1a1208;background:#fff;font-weight:700;border:1px solid #a47a4a;border-radius:6px;padding:.25rem .3rem;min-height:34px}
 #player{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;gap:.4rem;align-items:center;flex-wrap:wrap;justify-content:center;background:#3b2616;border-top:3px solid #1f120a;padding:.4rem .5rem;box-shadow:0 -3px 8px rgba(0,0,0,.35)}
 #player .tmp{color:#f3e6c8;display:inline-flex;gap:.35rem;align-items:center}
 #player input[type=range]{width:120px}
@@ -264,7 +267,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <div id="player" class="noprint"><button class="btn play" id="mPlay" title="Escuchar el tema desde donde quedó (o desde el acorde que tocaste)">▶ Escuchar</button><button class="btn" id="mStop" title="Parar">⏹ Parar</button><button class="btn" id="mHome" title="Volver al principio del tema">⏮ Inicio</button><label class="tmp" title="Notas por minuto: izquierda más lento, derecha más rápido">Tempo <input id="npmNum" type="number" min="60" max="480" step="10" value="200" inputmode="numeric" data-ao="npm" style="width:4.6em"> <input id="npmSl" type="range" min="80" max="360" step="10" value="200" data-ao="npm"></label></div>
 <div id="toast"></div>
 
-<script id="seed" type="application/json">{"app":"CLARA","rev":1796828952801,"songs":[],"prefs":{"fs":18,"speed":30},"demo":false}</script>
+<script id="seed" type="application/json">{"app":"CLARA","rev":1796830678487,"songs":[],"prefs":{"fs":18,"speed":30},"demo":false}</script>
 <script>
 (function(){
 'use strict';
@@ -814,6 +817,20 @@ function auResyncG(){
   AU.seq=r.seq;AU.endU=r.endU;AU.chU=m2;AU.sig=sg;
   auSched(m2[ci],Math.max(tn,now+0.02),auEd());
 }
+/* resalta en la letra el acorde que está sonando y acompaña con el scroll */
+let auHiLast=null;
+function auHiTick(){
+  const on=AU.playing&&!AU.solo&&AU.base&&AU.ctx&&AU.chU;
+  let best=null;
+  if(on){const u=AU.base.u+(AU.ctx.currentTime-AU.base.t)/AU.base.ed;Object.keys(AU.chU).forEach(k=>{if(AU.chU[k]<=u+0.001&&(best==null||AU.chU[k]>=AU.chU[best]))best=k;});}
+  document.querySelectorAll('#sheet .ch.play').forEach(e=>{if(best==null||e.dataset.i!==best)e.classList.remove('play');});
+  const id=document.getElementById('introDet');if(id)id.classList.toggle('play',!!(on&&best==null));
+  if(best==null){auHiLast=null;return;}
+  const e=document.querySelector('#sheet .ch[data-i="'+best+'"]');if(!e)return;
+  e.classList.add('play');
+  if(auHiLast!==best){auHiLast=best;const r=e.getBoundingClientRect();if(r.top<innerHeight*0.15||r.bottom>innerHeight*0.7)e.scrollIntoView({block:'center',behavior:'smooth'});}
+}
+setInterval(auHiTick,120);
 function auMarkPos(){
   document.querySelectorAll('.ch.pos').forEach(e=>e.classList.remove('pos'));
   if(!(AU.resU>0)||!AU.chU)return;
