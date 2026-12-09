@@ -264,7 +264,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <div id="player" class="noprint"><button class="btn play" id="mPlay" title="Escuchar el tema desde donde quedó (o desde el acorde que tocaste)">▶ Escuchar</button><button class="btn" id="mStop" title="Parar">⏹ Parar</button><button class="btn" id="mHome" title="Volver al principio del tema">⏮ Inicio</button><label class="tmp" title="Notas por minuto: izquierda más lento, derecha más rápido">Tempo <b id="npmv">200</b> <input id="npmSl" type="range" min="80" max="360" step="10" value="200" data-ao="npm"></label></div>
 <div id="toast"></div>
 
-<script id="seed" type="application/json">{"app":"CLARA","rev":1796827499429,"songs":[],"prefs":{"fs":18,"speed":30},"demo":false}</script>
+<script id="seed" type="application/json">{"app":"CLARA","rev":1796828399684,"songs":[],"prefs":{"fs":18,"speed":30},"demo":false}</script>
 <script>
 (function(){
 'use strict';
@@ -656,7 +656,7 @@ function armoEscala(ki){
 
 
 /* ===== SONIDO: guitarra criolla sintetizada (cuerda de nailon punteada + caja), sin internet ===== */
-const AU={ctx:null,out:null,cache:{},nodes:[],playing:false,tm:null,resU:0,solo:false,sid:null,chU:null};
+const AU={ctx:null,out:null,cache:{},nodes:[],playing:false,tm:null,resU:0,solo:false,sid:null,chU:null,sig:null};
 function auChain(c){
   const m=c.createGain();m.gain.value=2.2;
   let node=m;
@@ -790,12 +790,29 @@ function auPlaySong(items,fromU){
   const list=[];
   (items||[]).forEach(it=>{const cols=it.t==='tab'?tabToCols(it.txt):barCols(it.name,it.pat,it.pb,it.half);if(cols.length)list.push({cols:cols,gap:it.t==='tab'});});
   if(!list.length){toast('No hay nada para tocar en este tema.');return;}
+  AU.chU=auUMap(items);AU.sig=auSig(items);
   auRun(list,fromU);
 }
 function auUMap(items){
   const m={};let u=0;
   (items||[]).forEach(it=>{const cols=it.t==='tab'?tabToCols(it.txt):barCols(it.name,it.pat,it.pb,it.half);if(!cols.length)return;if(it.ci!=null&&m[it.ci]==null)m[it.ci]=u;u+=cols.length;if(it.t==='tab')u++;});
   return m;
+}
+function auSig(items){return JSON.stringify((items||[]).map(it=>[it.t,it.name,it.pb,it.half,it.txt&&it.txt.length]));}
+function auSeqOf(items){const list=[];(items||[]).forEach(it=>{const cols=it.t==='tab'?tabToCols(it.txt):barCols(it.name,it.pat,it.pb,it.half);if(cols.length)list.push({cols:cols,gap:it.t==='tab'});});const seq=[];let u=0;list.forEach(cl=>{cl.cols.forEach(col=>{if(col.length)seq.push({u:u,m:col});u++;});if(cl.gap)u++;});return{seq:seq,endU:u,list:list};}
+function auResyncG(){
+  if(!AU.playing||AU.solo||!AU.seq||!AU.base||!AU.ctx||!AU.chU)return;
+  const items=S.armoPlay||[],sg=auSig(items);if(sg===AU.sig)return;
+  const c=AU.ctx,now=c.currentTime,b=AU.base;
+  const u=b.u+(now+0.02-b.t)/b.ed,nu=Math.ceil(u);
+  let ci=null;Object.keys(AU.chU).forEach(k=>{if(AU.chU[k]>=nu&&(ci==null||AU.chU[k]<AU.chU[ci]))ci=k;});
+  const m2=auUMap(items);
+  if(ci==null||m2[ci]==null){AU.sig=sg;AU.chU=m2;return;}
+  const tn=b.t+(AU.chU[ci]-b.u)*b.ed;
+  const r=auSeqOf(items);r.list.forEach(cl=>auWarm(c,cl.cols));
+  AU.nodes=AU.nodes.filter(n=>{if(n._t!=null&&n._t>=tn-0.001){try{n.stop(0);}catch(e){}return false;}return true;});
+  AU.seq=r.seq;AU.endU=r.endU;AU.chU=m2;AU.sig=sg;
+  auSched(m2[ci],Math.max(tn,now+0.02),auEd());
 }
 function auMarkPos(){
   document.querySelectorAll('.ch.pos').forEach(e=>e.classList.remove('pos'));
@@ -964,6 +981,7 @@ function armoInline(s,sm,ki){
     }
   }
   S.armoPlay=ex.play;
+  if(AU.playing&&!AU.solo&&AU.seq)auResyncG();
   return ex;
 }
 
