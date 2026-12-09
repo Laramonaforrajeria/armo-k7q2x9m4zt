@@ -198,7 +198,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <body>
 <header id="top" class="wood">
  <button class="btn" id="btnMenu" aria-label="Repertorio">☰ Repertorio</button>
- <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla</small></div>
+ <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v22g</small></div>
  <span class="sp"></span>
  <button class="btn acc" id="btnFind">🔎 Buscar canción</button>
  <button class="btn acc" id="btnAdd">➕ Agregar Tema</button>
@@ -723,10 +723,11 @@ function ksBuf(c,midi){
 function auNote(midi,t,vel,dur){
   const c=AU.ctx;const src=c.createBufferSource();src.buffer=ksBuf(c,midi);
   const g=c.createGain();g.gain.setValueAtTime(vel,t);g.gain.setTargetAtTime(0,t+dur,0.09);
-  src.connect(g);g.connect(AU.out);src.start(t);src.stop(t+dur+0.7);src._t=t;AU.nodes.push(src);
+  src.connect(g);g.connect(AU.out);src.start(t);src.stop(t+dur+0.7);src._t=t;src._g=g;AU.nodes.push(src);
 }
 function auBtn(){const b=document.getElementById('mPlay');if(b)b.textContent=AU.playing?'♪ Sonando…':'▶ Escuchar';}
-function auStop(){AU.nodes.forEach(n=>{try{n.stop(0);}catch(e){}});AU.nodes=[];AU.playing=false;clearTimeout(AU.tm);try{if(AU.el)AU.el.pause();}catch(e){}auBtn();}
+function auKill(n){try{const c=AU.ctx;if(n._g&&c){const now=c.currentTime;n._g.gain.cancelScheduledValues(now);n._g.gain.setTargetAtTime(0,now,0.012);n.stop(now+0.1);}else n.stop(0);}catch(e){try{n.stop(0);}catch(e2){}}}
+function auStop(){AU.nodes.forEach(auKill);AU.nodes=[];AU.playing=false;clearTimeout(AU.tm);try{if(AU.el)AU.el.pause();}catch(e){}auBtn();}
 function auEd(){const o=armoOpts();const n=parseFloat(o.npm);if(n>=60&&n<=480)return 60/n;const v=o.vel;return v==='lento'?0.42:(v==='rapido'?0.21:0.30);}
 function tabToCols(txt){
   const cols=[];
@@ -778,7 +779,7 @@ function auRetime(){
   let nu=Math.ceil(u);if(nu<b.u)nu=b.u;
   if(nu>=AU.endU){return false;}
   const tn=b.t+(nu-b.u)*b.ed;
-  AU.nodes=AU.nodes.filter(n=>{if(n._t!=null&&n._t>=tn-0.001){try{n.stop(0);}catch(e){}return false;}return true;});
+  AU.nodes=AU.nodes.filter(n=>{if(n._t!=null&&n._t>=tn-0.001){auKill(n);return false;}return true;});
   auSched(nu,Math.max(tn,now+0.02),ned);
   return true;
 }
@@ -819,7 +820,7 @@ function auResyncG(){
   if(ci==null||m2[ci]==null){AU.sig=sg;AU.chU=m2;return;}
   const tn=b.t+(AU.chU[ci]-b.u)*b.ed;
   const r=auSeqOf(items);r.list.forEach(cl=>auWarm(c,cl.cols));
-  AU.nodes=AU.nodes.filter(n=>{if(n._t!=null&&n._t>=tn-0.001){try{n.stop(0);}catch(e){}return false;}return true;});
+  AU.nodes=AU.nodes.filter(n=>{if(n._t!=null&&n._t>=tn-0.001){auKill(n);return false;}return true;});
   AU.seq=r.seq;AU.endU=r.endU;AU.chU=m2;AU.sig=sg;
   auSched(m2[ci],Math.max(tn,now+0.02),auEd());
 }
@@ -1953,7 +1954,7 @@ renderAll();
 try{const h=location.hash;if(h.indexOf('#import=')===0){const txt=decodeURIComponent(h.slice(8));history.replaceState(null,'',location.pathname+location.search);if(txt.trim())setTimeout(()=>{openEditor(true,txt);toast('✔ Letra traída. Revisá el título y tocá Guardar.',4500);},300);}}catch(e){}
 if(window.__corrupt)setTimeout(()=>toast('⚠ Tus datos guardados estaban dañados. Se guardó una copia aparte: tocá 🛠 Ayuda.',7000),600);
 document.addEventListener('toggle',function(e){var t=e.target;if(t&&t.id==='introDet'){S.introOpen=t.open;}},true);
-window.__armo={auRetime:auRetime,auRun:auRun,auPlaySong:auPlaySong,armoArr:armoArr,segName:segName,selectSong:selectSong,renderSong:renderSong,cur:cur,save:save,armoIntro:armoIntro,armoFill:armoFill,passMid:passMid,keyInfo:keyInfo,AU:AU,auChain:auChain,auNote:auNote,ksBuf:ksBuf,tabToCols:tabToCols,barCols:barCols,auPlayCols:auPlayCols,extractMeta:extractMeta,cleanSong:cleanSong,selfTest:selfTest,parseText:parseText,modelToText:modelToText,transChord:transChord,parseChord:parseChord,parseKey:parseKey,shapeFor:shapeFor,svgChord:svgChord,guessKey:guessKey,renderModel:renderModel,songModel:songModel,convertChordPro:convertChordPro,normalizeImport:normalizeImport,S:S,qType:qType,funcText:funcText,keyInfo:keyInfo,setTr:setTr,fogonize:fogonize};
+window.__armo={auKill:auKill,auRetime:auRetime,auRun:auRun,auPlaySong:auPlaySong,armoArr:armoArr,segName:segName,selectSong:selectSong,renderSong:renderSong,cur:cur,save:save,armoIntro:armoIntro,armoFill:armoFill,passMid:passMid,keyInfo:keyInfo,AU:AU,auChain:auChain,auNote:auNote,ksBuf:ksBuf,tabToCols:tabToCols,barCols:barCols,auPlayCols:auPlayCols,extractMeta:extractMeta,cleanSong:cleanSong,selfTest:selfTest,parseText:parseText,modelToText:modelToText,transChord:transChord,parseChord:parseChord,parseKey:parseKey,shapeFor:shapeFor,svgChord:svgChord,guessKey:guessKey,renderModel:renderModel,songModel:songModel,convertChordPro:convertChordPro,normalizeImport:normalizeImport,S:S,qType:qType,funcText:funcText,keyInfo:keyInfo,setTr:setTr,fogonize:fogonize};
 })();
 </script>
 </body>
