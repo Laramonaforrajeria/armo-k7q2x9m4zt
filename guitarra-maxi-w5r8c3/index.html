@@ -321,6 +321,7 @@ function qType(q){
   if(s==='6')return{t:'6',approx:false};
   if(s==='7')return{t:'7',approx:false};
   if(s==='9')return{t:'9',approx:false};
+  if(s==='7#5'||s==='7aug'||s==='7aug5')return{t:'7#5',approx:false};
   if(/^(11|13|7b9|7#9|7#5|7b5|7#11|7\+|7b13|7\/13|79)/.test(s))return{t:'7',approx:true};
   if(/^m/.test(s)&&!/^maj/.test(s)){
     const r=s.slice(1);
@@ -943,7 +944,7 @@ const ES_FL=['Do','Re♭','Re','Mi♭','Mi','Fa','Sol♭','Sol','La♭','La','Si
 function spPc(pc,fl){return (fl?ES_FL:ES_SH)[mod12(pc)];}
 const SP_L={C:'Do',D:'Re',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Si'};
 function spNote(n){return SP_L[n[0]]+(n[1]==='#'?'♯':n[1]==='b'?'♭':'');}
-const SP_Q={'':'',m:'m','7':'7',m7:'m7',maj7:' mayor 7','7sus4':'7sus4',dim7:' dim7'};
+const SP_Q={'':'',m:'m','7':'7',m7:'m7',maj7:' mayor 7','7sus4':'7sus4',dim7:' dim7','7#5':' 7♯5',m7b5:' semidisminuido'};
 function spChord(name,fl){const p=parseChord(name);if(!p)return name;const t=qType(p.q).t;return spNote(p.root)+(SP_Q[t]!==undefined?SP_Q[t]:p.q)+(p.bass?'/'+spNote(p.bass):'');}
 function both(name,fl){return spChord(name,fl)+' ('+name+')';}
 function segName(c,n,fl){return c.ov||transChord(c.c,n,fl);}
@@ -977,12 +978,22 @@ function armoArr(s,sm,ki){
     }else if(t==='m')add('m7',p.root+'m7',null);
     else if(t==='7'&&down5){add('tri',FLAT[mod12(r+6)]+'7',null);add('sus',p.root+'7sus4',null);}
     if(nr!=null&&mod12(nr-r)===2&&['','m','7','m7','maj7'].indexOf(t)>=0)add('dimp',null,pcName(r+1,ki.fl)+'dim7');
+    const pnq=pn?qType(pn.q).t:null;
+    const aMin=(pnq==='m'||pnq==='m7');
+    if(!ki.minor&&t===''&&rel(r)===5&&nr!=null&&rel(nr)===0)add('sdm',p.root+'m',null);
+    if((t==='7'||t==='')&&down5&&aMin)add('alt',p.root+'7#5',null);
+    if(t===''&&nr!=null&&mod12(r-nr)===3&&aMin)add('bajo',p.root+'/'+pcName(r-1,ki.fl),null);
+    if(i>0&&base[i-1]!==base[i]&&(t==='7'||t==='')&&down5&&aMin){
+      const key='iiv|'+rel(r)+'|'+t+'|'+rel(nr);let g=sugs[key];
+      if(!g){g=sugs[key]={key:key,rule:'iiv',from:base[i-1],to:null,ins:pcName(r+7,ki.fl)+'m7b5',next:base[i],idx:[],ex:''};order.push(key);}
+      g.idx.push(i-1);if(!g.ex){const ln=lineOf.get(list[i-1]);if(ln)g.ex=ln;}
+    }
   }
-  const prio={tri:3,sus:2,dom7:1,maj7:1,m7:1};
+  const prio={tri:3,sus:2,alt:2,sdm:2,bajo:2,dom7:1,maj7:1,m7:1};
   order.forEach(k=>{
     const g=sugs[k];if(!sel[k])return;
     g.idx.forEach(i=>{
-      if(g.rule==='dimp'){list[i].ins=g.ins;return;}
+      if(g.rule==='dimp'||g.rule==='iiv'){list[i].ins=g.ins;return;}
       const cur=list[i].ovRule;
       if(!cur||prio[g.rule]>=prio[cur]){list[i].ov=g.to;list[i].ovRule=g.rule;}
     });
@@ -997,6 +1008,10 @@ function sugText(g,fl){
    case 'm7':return '<b>'+esc(a)+' → '+esc(b)+'</b><br>Le sumo una nota extra a este menor. Suena más redondo y menos «seco».';
    case 'tri':return '<b>'+esc(a)+' → '+esc(b)+'</b><br>En vez de '+esc(a)+' toco '+esc(b)+'. Comparten las dos notas que dan la tensión, y el bajo (la nota más grave) baja un solo traste hasta '+esc(n)+'. Es lo que hace Aznar antes de llegar.';
    case 'sus':return '<b>'+esc(a)+' → '+esc(b)+'</b><br>Cambio una nota del acorde por otra que «queda en el aire». Suena abierto y pide llegar a '+esc(n)+'.';
+   case 'sdm':return '<b>'+esc(a)+' → '+esc(b)+'</b><br>Cambio '+esc(a)+' por su versión «triste» (menor). Suena más dulce y melancólico, y vuelve muy lindo a '+esc(n)+'. Es un recurso de la guitarra criolla.';
+   case 'alt':return '<b>'+esc(a)+' → '+esc(b)+'</b><br>Le subo una nota un traste al acorde (la «quinta»). Queda más tenso, con más ganas de resolver en '+esc(n)+'.';
+   case 'bajo':return '<b>'+esc(a)+' → '+esc(b)+'</b><br>Es el mismo acorde, pero la nota más grave (el bajo) es una más baja. Así el bajo baja como una escalera hasta '+esc(n)+'.';
+   case 'iiv':return '<b>'+esc(a)+' ›'+esc(d)+'› '+esc(n)+'</b><br>Meto un acorde de paso «semidisminuido» justo antes del acorde con tensión. Prepara la llegada.';
    case 'dimp':return '<b>'+esc(a)+' ›'+esc(d)+' › '+esc(n)+'</b><br>Meto un acorde de paso entre los dos. Su nota más grave queda un traste por debajo de la de '+esc(n)+', así el bajo sube de a un traste: '+esc(a)+', paso, '+esc(n)+'.';
   }return '';
 }
@@ -1007,7 +1022,7 @@ function armoSugHtml(s,ki){
   x+='<p class="hint">Cada recuadro es una idea. Tildala y el acorde cambia en la letra (verde) y en ▶ Escuchar. Probalo en la guitarra: lo que no te guste, destildalo.</p>'
    +'<p><button class="btn" data-arrall="1">Tildar todas</button> <button class="btn" data-arrall="0">Destildar todas</button></p>';
   A.order.forEach(k=>{
-    const g=A.sugs[k];const tok=g.rule==='dimp'?g.ins:g.to;const sh=shapeFor(tok);
+    const g=A.sugs[k];const tok=(g.rule==='dimp'||g.rule==='iiv')?g.ins:g.to;const sh=shapeFor(tok);
     x+='<label class="sug"><input type="checkbox" data-arr="'+esc(k)+'"'+(sel[k]?' checked':'')+'><span class="st">'+sugText(g,ki.fl)
      +'<br><span class="hint">Se aplica '+g.idx.length+(g.idx.length===1?' vez':' veces')+(g.ex?' · ej.: <span class="ex">«'+esc(g.ex.slice(0,48))+'»</span>':'')+'</span></span>'
      +(sh?svgChord(sh):'')+'</label>';
@@ -1025,7 +1040,7 @@ function armoBarHtml(s,ki){
   h+='<div class="chips">';
   A.order.forEach(k=>{
     const g=A.sugs[k];
-    const t=g.rule==='dimp'?(g.from+' ›'+g.ins+'› '+g.next):(g.from+' → '+g.to);
+    const t=(g.rule==='dimp'||g.rule==='iiv')?(g.from+' ›'+g.ins+'› '+g.next):(g.from+' → '+g.to);
     h+='<label class="chip" title="'+esc(sugTitle(g,ki.fl))+'"><input type="checkbox" data-arr="'+esc(k)+'"'+(sel[k]?' checked':'')+'> <span>'+esc(t)+'</span> <small>×'+g.idx.length+'</small></label>';
   });
   h+='</div><details class="arrinfo"><summary>¿Qué hace cada una?</summary>';
@@ -1093,8 +1108,8 @@ function songModel(song,mode){
 
 /* ===================== FORMAS DE ACORDES ===================== */
 const OPEN_STRS=[4,9,2,7,11,4];
-const E_FORM={'':[0,2,2,1,0,0],m:[0,2,2,0,0,0],'7':[0,2,0,1,0,0],m7:[0,2,0,0,0,0],maj7:[0,2,1,1,0,0],'6':[0,2,2,1,2,0],m6:[0,2,2,0,2,0],sus4:[0,2,2,2,0,0],'7sus4':[0,2,0,2,0,0],'9':[0,2,0,1,0,2]};
-const A_FORM={'':[null,0,2,2,2,0],m:[null,0,2,2,1,0],'7':[null,0,2,0,2,0],m7:[null,0,2,0,1,0],maj7:[null,0,2,1,2,0],'6':[null,0,2,2,2,2],m6:[null,0,2,2,1,2].map((v,i)=>i===0?null:v),sus4:[null,0,2,2,3,0],sus2:[null,0,2,2,0,0],'7sus4':[null,0,2,0,3,0],dim:[null,0,1,2,1,null],dim7:[null,0,1,2,1,2],m7b5:[null,0,1,0,1,null],aug:[null,0,3,2,2,1],add9:[null,0,2,4,2,0]};
+const E_FORM={'':[0,2,2,1,0,0],m:[0,2,2,0,0,0],'7':[0,2,0,1,0,0],m7:[0,2,0,0,0,0],maj7:[0,2,1,1,0,0],'6':[0,2,2,1,2,0],m6:[0,2,2,0,2,0],sus4:[0,2,2,2,0,0],'7sus4':[0,2,0,2,0,0],'9':[0,2,0,1,0,2],'7#5':[0,null,0,1,1,0]};
+const A_FORM={'':[null,0,2,2,2,0],m:[null,0,2,2,1,0],'7':[null,0,2,0,2,0],m7:[null,0,2,0,1,0],maj7:[null,0,2,1,2,0],'6':[null,0,2,2,2,2],m6:[null,0,2,2,1,2].map((v,i)=>i===0?null:v),sus4:[null,0,2,2,3,0],sus2:[null,0,2,2,0,0],'7sus4':[null,0,2,0,3,0],dim:[null,0,1,2,1,null],dim7:[null,0,1,2,1,2],m7b5:[null,0,1,0,1,null],aug:[null,0,3,2,2,1],add9:[null,0,2,4,2,0],'7#5':[null,0,3,0,2,1]};
 const OPEN_LIST=[['C','x32010'],['C7','x32310'],['Cmaj7','x32000'],['Cadd9','x32030'],['C/E','032010'],['C/G','332010'],['C/B','x22010'],
  ['D','xx0232'],['D7','xx0212'],['Dm','xx0231'],['Dm7','xx0211'],['Dmaj7','xx0222'],['Dsus4','xx0233'],['Dsus2','xx0230'],['D6','xx0202'],['D/F#','200232'],['D/A','x00232'],['D/C','x30232'],
  ['G','320003'],['G7','320001'],['Gmaj7','320002'],['G6','320000'],['Gsus4','330013'],['Gsus2','300033'],['G/B','x20003'],['G/D','xx0003'],['G/F#','2x0003'],
