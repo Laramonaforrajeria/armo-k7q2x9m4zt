@@ -261,10 +261,10 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <div id="cbTip"></div><div id="cleanbar"><button class="btn acc" id="cbPrint">🖨 Imprimir</button><button class="btn" id="cbExit">✕ Salir</button></div>
 
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
-<div id="player" class="noprint"><button class="btn play" id="mPlay" title="Escuchar el tema desde donde quedó (o desde el acorde que tocaste)">▶ Escuchar</button><button class="btn" id="mStop" title="Parar">⏹ Parar</button><button class="btn" id="mHome" title="Volver al principio del tema">⏮ Inicio</button><label class="tmp" title="Notas por minuto: izquierda más lento, derecha más rápido">Tempo <b id="npmv">200</b> <input id="npmSl" type="range" min="80" max="360" step="10" value="200" data-ao="npm"></label></div>
+<div id="player" class="noprint"><button class="btn play" id="mPlay" title="Escuchar el tema desde donde quedó (o desde el acorde que tocaste)">▶ Escuchar</button><button class="btn" id="mStop" title="Parar">⏹ Parar</button><button class="btn" id="mHome" title="Volver al principio del tema">⏮ Inicio</button><label class="tmp" title="Notas por minuto: izquierda más lento, derecha más rápido">Tempo <input id="npmNum" type="number" min="60" max="480" step="10" value="200" inputmode="numeric" data-ao="npm" style="width:4.6em"> <input id="npmSl" type="range" min="80" max="360" step="10" value="200" data-ao="npm"></label></div>
 <div id="toast"></div>
 
-<script id="seed" type="application/json">{"app":"CLARA","rev":1796828399684,"songs":[],"prefs":{"fs":18,"speed":30},"demo":false}</script>
+<script id="seed" type="application/json">{"app":"CLARA","rev":1796828952801,"songs":[],"prefs":{"fs":18,"speed":30},"demo":false}</script>
 <script>
 (function(){
 'use strict';
@@ -1083,7 +1083,7 @@ function armoBarHtml(s,ki){
   const o=armoOpts();const npm=Math.round(parseFloat(o.npm)||200);const sel=s.arr||{};
   let h='<div class="arrbar noprint"><div class="arh"><b>🎨 Arreglar</b> <button class="btn sm" data-arrall="1">Todas</button> <button class="btn sm" data-arrall="0">Ninguna</button>'
    +' <label class="tmp" title="Mostrar los rellenos escritos entre estrofas (suenan igual aunque estén ocultos)"><input type="checkbox" data-ao="verRell"'+(o.verRell?' checked':'')+'> Ver arreglos disponibles</label>'
-   +' </div>';{const sl=document.getElementById('npmSl'),nv=document.getElementById('npmv');if(sl)sl.value=npm;if(nv)nv.textContent=npm;}
+   +' </div>';{const sl=document.getElementById('npmSl'),nv=document.getElementById('npmNum');if(sl)sl.value=npm;if(nv&&document.activeElement!==nv)nv.value=npm;}
   if(!A.order.length)return h+'<div class="hint">En este tema no hay ideas para sugerir.</div></div>';
   h+='<div class="chips">';
   A.order.forEach(k=>{
@@ -1583,10 +1583,10 @@ function bind(){
       S.edKey=null;save();renderSong();toast('✔ Guardado en este tema.');return;}
     if(t.dataset.edauto){const k=t.dataset.edauto;if(s.armoEd)delete s.armoEd[k];if(s.armoEdTr)delete s.armoEdTr[k];s.upd=Date.now();S.edKey=null;save();renderSong();}
   });
-  document.addEventListener('input',e=>{const t=e.target.closest('[data-ao="npm"]');if(t){const v=$('#npmv');if(v)v.textContent=t.value;const o=Object.assign({},S.prefs.armo||{});o.npm=t.value;S.prefs.armo=o;auRetime();}});
+  document.addEventListener('input',e=>{const t=e.target.closest('[data-ao="npm"]');if(t){let nv=Math.round(+t.value);if(t.type==='number'){if(!(nv>0))return;nv=Math.max(60,Math.min(480,nv));}const sl=$('#npmSl'),nm=$('#npmNum');if(sl&&t!==sl)sl.value=nv;if(nm&&t!==nm)nm.value=nv;const o=Object.assign({},S.prefs.armo||{});o.npm=String(nv);S.prefs.armo=o;auRetime();}});
   document.addEventListener('change',e=>{const t=e.target.closest('[data-arr]');if(!t)return;const s=cur();if(!s)return;s.arr=Object.assign({},s.arr||{});if(t.checked)s.arr[t.dataset.arr]=1;else delete s.arr[t.dataset.arr];s.upd=Date.now();save();renderSong();});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-arrall]');if(!b)return;const s=cur();if(!s||!window.__arr)return;const nt=Object.keys(s.arr||{}).length;if(nt>0&&!window.confirm((b.dataset.arrall==='1'?'¿Tildar TODAS las ideas?':'¿Destildar TODAS las ideas?')+'\n\nVas a perder lo que tildaste a mano ('+nt+' tildadas ahora). No se puede deshacer.'))return;s.arr={};if(b.dataset.arrall==='1')window.__arr.order.forEach(k=>{s.arr[k]=1;});s.upd=Date.now();save();renderSong();});
-  document.addEventListener('change',e=>{const t=e.target.closest('[data-ao]');if(!t)return;const o=Object.assign({},S.prefs.armo||{});o[t.dataset.ao]=(t.type==='checkbox')?t.checked:t.value;S.prefs.armo=o;save();renderSong();});
+  document.addEventListener('change',e=>{const t=e.target.closest('[data-ao]');if(!t)return;const o=Object.assign({},S.prefs.armo||{});o[t.dataset.ao]=(t.type==='checkbox')?t.checked:(t.dataset.ao==='npm'?String(Math.max(60,Math.min(480,Math.round(+t.value)||200))):t.value);if(t.dataset.ao==='npm')t.value=o.npm;S.prefs.armo=o;save();renderSong();});
   const fs=d=>{S.prefs.fs=Math.max(10,Math.min(44,S.prefs.fs+d));save();$('#sheet').style.setProperty('--fs',S.prefs.fs+'px');};
   on('#fMinus','click',()=>fs(-1.5));on('#fPlus','click',()=>fs(1.5));
   on('#asToggle','click',()=>{as.on?asStop():asStart();});
