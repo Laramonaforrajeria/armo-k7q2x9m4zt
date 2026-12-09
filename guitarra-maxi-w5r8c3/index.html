@@ -141,6 +141,12 @@ body.clean #layout{display:block}
 #cbTip svg{width:110px;height:auto;display:block}
 body.clean #cbTip.on{display:block}
 body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
+@media screen{
+ body.clean #sheet{column-count:var(--cc,1);column-gap:2.5rem;column-rule:1px solid #e0d3b8}
+ body.clean #sheet>.ln{break-inside:avoid}
+ body.clean #sheet>.ln.sec{break-after:avoid}
+ body.clean #sheet>details.fill{column-span:all}
+}
 .srch{display:flex;gap:.3rem;flex-wrap:wrap}
 .srch input{flex:1 1 100%}
 @media (max-width:900px){
@@ -198,7 +204,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <body>
 <header id="top" class="wood">
  <button class="btn" id="btnMenu" aria-label="Repertorio">☰ Repertorio</button>
- <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v22h</small></div>
+ <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v22i</small></div>
  <span class="sp"></span>
  <button class="btn acc" id="btnFind">🔎 Buscar canción</button>
  <button class="btn acc" id="btnAdd">➕ Agregar Tema</button>
@@ -1442,6 +1448,16 @@ function keyInfo(song,tr){
   const fl=keyFlats(pc,k.minor);
   return{origPc:k.pc,minor:k.minor,pc:pc,fl:fl,name:tr?keyName(pc,k.minor):song.key,orig:song.key};
 }
+function cleanCols(){
+  const sh=document.getElementById('sheet');if(!sh)return;
+  if(!document.body.classList.contains('clean')){sh.style.removeProperty('--cc');return;}
+  sh.style.setProperty('--cc','1');
+  let mw=0;
+  sh.querySelectorAll(':scope>.ln').forEach(e=>{try{const r=document.createRange();r.selectNodeContents(e);const w=r.getBoundingClientRect().width;if(w>mw)mw=w;}catch(x){}});
+  const cs=getComputedStyle(sh);const avail=sh.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0);
+  const gap=40;let n=mw>0?Math.floor((avail+gap)/(mw+gap)):1;n=Math.max(1,Math.min(3,n));
+  sh.style.setProperty('--cc',String(n));
+}
 function renderModel(model,n,fl,ex){
   let h='';let ci=0;
   model.forEach((L,li)=>{
@@ -1498,7 +1514,7 @@ function renderSong(){
   window.__arr=(S.mode==='armo')?armoArr(s,sm,ki):null;
   $('#sheet').style.setProperty('--fs',S.prefs.fs+'px');
   const exm=(S.mode==='armo')?armoInline(s,sm,ki):null;
-  $('#sheet').innerHTML=renderModel(sm.model,S.tr,ki.fl,exm);
+  $('#sheet').innerHTML=renderModel(sm.model,S.tr,ki.fl,exm);cleanCols();
   $('#head').innerHTML='<h1>'+esc(s.title||'(sin título)')+'</h1><div class="meta">'+esc(s.author||'Autor sin cargar')+(s.genre?' · '+esc(s.genre):'')+(s.meter?' · '+esc(s.meter):'')+' · <b>'+(S.mode==='armo'?'Versión Armonización':S.mode==='maestro'?'Versión Maestro':'Versión Fogón')+'</b>'+'</div>';
   if(S.mode==='armo')$('#head').insertAdjacentHTML('beforeend',armoBarHtml(s,ki));
   $('#keyShow').innerHTML=esc(ki.name)+'<i>orig. '+esc(ki.orig)+'</i>';
@@ -1679,8 +1695,8 @@ function bind(){
     S.songs=S.songs.filter(x=>x.id!==s.id);S.del[s.id]=Date.now();
     S.sel=S.songs[0]?S.songs[0].id:null;if(S.sel)selectSong(S.sel);else{save();renderAll();}
   });
-  on('#btnClean','click',()=>{document.body.classList.add('clean');});
-  on('#cbExit','click',()=>{document.body.classList.remove('clean');$('#cbTip').classList.remove('on');});
+  on('#btnClean','click',()=>{document.body.classList.add('clean');cleanCols();});window.addEventListener('resize',cleanCols);
+  on('#cbExit','click',()=>{document.body.classList.remove('clean');cleanCols();$('#cbTip').classList.remove('on');});
   on('#cbPrint','click',()=>window.print());
   on('#tbToggle','click',()=>$('#toolbar').classList.toggle('open'));
   on('#vClose','click',()=>$('#viewer').classList.remove('open'));
