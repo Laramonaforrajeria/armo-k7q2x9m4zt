@@ -218,7 +218,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <body>
 <header id="top" class="wood">
  <button class="btn" id="btnMenu" aria-label="Repertorio">☰ Repertorio</button>
- <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v26</small></div>
+ <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v27</small></div>
  <span class="sp"></span>
  <button class="btn acc" id="btnFind">🔎 Buscar canción</button>
  <button class="btn acc" id="btnAdd">➕ Agregar Tema</button>
@@ -282,7 +282,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <div id="cbTip"></div><div id="cleanbar"><button class="btn acc" id="cbPrint">🖨 Imprimir</button><button class="btn" id="cbExit">✕ Salir</button></div>
 
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
-<div id="player" class="noprint"><button class="btn play" id="mPlay" title="Escuchar el tema desde donde quedó (o desde el acorde que tocaste)">▶ Escuchar</button><button class="btn" id="mStop" title="Parar">⏹ Parar</button><button class="btn" id="mHome" title="Volver al principio del tema">⏮ Inicio</button><button class="btn" id="tapTempo" title="Tocá este botón al ritmo con que cambian los acordes de la canción real (3 toques o más). La app copia ese ritmo">👆 Marcar</button><span id="tapInfo" class="tmp" style="font-size:.85rem"></span><label class="tmp" id="nowLbl" title="Mostrar el dibujo de cada acorde mientras suena"><input type="checkbox" id="nowChk"> 🎸 Ver acordes</label><label class="tmp" title="Notas por minuto: izquierda más lento, derecha más rápido">Tempo <input id="npmNum" type="number" min="60" max="480" step="10" value="200" inputmode="numeric" data-ao="npm" style="width:4.6em"> <input id="npmSl" type="range" min="80" max="360" step="10" value="200" data-ao="npm"></label></div>
+<div id="player" class="noprint"><button class="btn play" id="mPlay" title="Escuchar el tema desde donde quedó (o desde el acorde que tocaste)">▶ Escuchar</button><button class="btn" id="mStop" title="Parar">⏹ Parar</button><button class="btn" id="mHome" title="Volver al principio del tema">⏮ Inicio</button><button class="btn" id="tapTempo" title="Tocá este botón al ritmo con que cambian los acordes de la canción real (3 toques o más). La app copia ese ritmo">👆 Marcar</button><span id="tapInfo" class="tmp" style="font-size:.85rem"></span><label class="tmp" id="toqLbl" title="Cómo suena el acorde al escuchar">Toque <select id="toqSel" data-ao="pat" class="inp" style="width:auto;min-height:34px"><option value="auto">Arpegio</option><option value="ras">Rasguido</option></select></label><span id="rasgBox" style="display:none"></span><label class="tmp" id="nowLbl" title="Mostrar el dibujo de cada acorde mientras suena"><input type="checkbox" id="nowChk"> 🎸 Ver acordes</label><label class="tmp" title="Notas por minuto: izquierda más lento, derecha más rápido">Tempo <input id="npmNum" type="number" min="60" max="480" step="10" value="200" inputmode="numeric" data-ao="npm" style="width:4.6em"> <input id="npmSl" type="range" min="80" max="360" step="10" value="200" data-ao="npm"></label></div>
 <div id="nowChord" class="noprint" style="display:none"></div>
 <div id="toast"></div>
 
@@ -582,8 +582,10 @@ function armoOpts(){return Object.assign({},ARMO_DEF,S.prefs.armo||{});}
 const PATS={
  bal:{n:'Balada 4/4 · ocho notas',ev:[['B'],['g'],['b'],['g'],['B2'],['g'],['b'],['g']]},
  fol:{n:'Folclore 6/8 · p-i-m-a-m-i',ev:[['B'],['g'],['b'],['e'],['b'],['g']]},
- val:{n:'Vals 3/4 · bajo y dos golpes',ev:[['B'],['g','b','e'],['g','b','e']]}
+ val:{n:'Vals 3/4 · bajo y dos golpes',ev:[['B'],['g','b','e'],['g','b','e']]},
+ ras:{n:'Rasguido (chamamé 6/8)',ev:[[],[],[],[],[],[]]}
 };
+function rasgGrid(){let v=String(armoOpts().rasg||'dudxd.').toLowerCase().replace(/[^dux.]/g,'');while(v.length<6)v+='.';return v.slice(0,6).split('');}
 function patFor(song,o){
   if(o.pat&&o.pat!=='auto'&&PATS[o.pat])return o.pat;
   const m=(song.meter||'').replace(/\s/g,'');
@@ -639,6 +641,7 @@ function arpegioFor(name,pat){
   const top=play.slice(-3);
   const role={B:B,B2:B2,g:top[0],b:top[1],e:top[2]};
   const mx=Math.max.apply(null,sh.frets.filter(x=>x!=null));
+  if(pat==='ras'){return{cols:rasgGrid().map(ch=>ch==='.'?[null,null,null,null,null,null]:sh.frets.map(f=>f)),hi:mx>7};}
   const cols=PATS[pat].ev.map(ev=>{const col=[null,null,null,null,null,null];ev.forEach(r=>{const si=role[r];col[si]=sh.frets[si];});return col;});
   return{cols:cols,hi:mx>7};
 }
@@ -733,10 +736,17 @@ function ksBuf(c,midi){
   for(let i=0;i<fo;i++){const j=len-1-i;out[j]*=i/fo;}
   AU.cache[key]=buf;return buf;
 }
-function auNote(midi,t,vel,dur){
+function auNote(midi,t,vel,dur,tc){
   const c=AU.ctx;const src=c.createBufferSource();src.buffer=ksBuf(c,midi);
-  const g=c.createGain();g.gain.setValueAtTime(vel,t);g.gain.setTargetAtTime(0,t+dur,0.09);
+  const g=c.createGain();g.gain.setValueAtTime(vel,t);g.gain.setTargetAtTime(0,t+dur,tc||0.09);
   src.connect(g);g.connect(AU.out);src.start(t);src.stop(t+dur+0.7);src._t=t;src._g=g;AU.nodes.push(src);
+}
+function auPlayEv(m,t,d,ed){
+  const a=m.slice().sort((x,y)=>x-y);
+  if(d==='d'){a.forEach((n,i)=>auNote(n,t+i*0.011+Math.random()*0.004,0.58+Math.random()*0.1+(n<52?0.06:0),Math.max(0.8,ed*3)));return;}
+  if(d==='u'){a.reverse().slice(0,4).forEach((n,i)=>auNote(n,t+i*0.009+Math.random()*0.004,0.36+Math.random()*0.08,Math.max(0.5,ed*2)));return;}
+  if(d==='x'){a.forEach((n,i)=>auNote(n,t+i*0.004+Math.random()*0.002,0.5+Math.random()*0.08,0.03,0.022));return;}
+  a.forEach((n,i)=>{auNote(n,t+i*0.014+Math.random()*0.006,0.5+Math.random()*0.12+(n<52?0.08:0),Math.max(0.9,ed*4));});
 }
 function auBtn(){const b=document.getElementById('mPlay');if(b)b.textContent=AU.playing?'♪ Sonando…':'▶ Escuchar';}
 function auKill(n){try{const c=AU.ctx;if(n._g&&c){const now=c.currentTime;n._g.gain.cancelScheduledValues(now);n._g.gain.setTargetAtTime(0,now,0.012);n.stop(now+0.1);}else n.stop(0);}catch(e){try{n.stop(0);}catch(e2){}}}
@@ -760,6 +770,7 @@ function tabToCols(txt){
 function barCols(name,pat,pb,half){
   const a=arpegioFor(name,pat);if(!a)return[];
   const cols=(half?a.cols.slice(0,Math.max(2,Math.ceil(a.cols.length/2))):a.cols).map(col=>{const m=[];col.forEach((f,si)=>{if(f!=null)m.push(OPEN_MIDI[si]+f);});return m;});
+  if(pat==='ras'){const g=rasgGrid();cols.forEach((c,i)=>{c.d=g[i%6];});return cols;}
   if(pb!=null){const bp=bassPos(pb),si={6:0,5:1,4:2}[bp.str];cols[cols.length-1]=[OPEN_MIDI[si]+bp.fr];}
   return cols;
 }
@@ -767,7 +778,7 @@ function auWarm(c,cols){cols.forEach(col=>col.forEach(m=>ksBuf(c,m)));}
 function auPlayCols(cols,ed,t0){
   let t=t0;
   cols.forEach(col=>{
-    col.slice().sort((a,b)=>a-b).forEach((m,i)=>{auNote(m,t+i*0.014+Math.random()*0.006,0.5+Math.random()*0.12+(m<52?0.08:0),Math.max(0.9,ed*4));});
+    auPlayEv(col,t,col.d,ed);
     t+=ed;
   });
   return t;
@@ -778,7 +789,7 @@ function auSched(fromU,tFrom,ed){
   AU.seq.forEach(ev=>{
     if(ev.u<fromU)return;
     const t=tFrom+(ev.u-fromU)*ed;
-    ev.m.slice().sort((a,b)=>a-b).forEach((m,i)=>{auNote(m,t+i*0.014+Math.random()*0.006,0.5+Math.random()*0.12+(m<52?0.08:0),Math.max(0.9,ed*4));});
+    auPlayEv(ev.m,t,ev.d,ed);
   });
   AU.base={t:tFrom,u:fromU,ed:ed};
   clearTimeout(AU.tm);
@@ -802,7 +813,7 @@ function auRun(colsList,fromU,solo){
   colsList.forEach(cl=>auWarm(c,cl.cols));
   AU.playing=true;auBtn();
   AU.seq=[];let u=0;
-  colsList.forEach(cl=>{cl.cols.forEach(col=>{if(col.length)AU.seq.push({u:u,m:col});u++;});if(cl.gap)u++;});
+  colsList.forEach(cl=>{cl.cols.forEach(col=>{if(col.length)AU.seq.push({u:u,m:col,d:col.d});u++;});if(cl.gap)u++;});
   AU.endU=u;
   AU.solo=!!solo;AU.soloTab=null;
   auSched(fromU>0&&fromU<AU.endU?fromU:0,c.currentTime+0.15,auEd());
@@ -822,7 +833,7 @@ function auUMap(items){
   return m;
 }
 function auSig(items){return JSON.stringify((items||[]).map(it=>[it.t,it.name,it.pb,it.half,it.txt&&it.txt.length]));}
-function auSeqOf(items){const list=[];(items||[]).forEach(it=>{const cols=it.t==='tab'?tabToCols(it.txt):barCols(it.name,it.pat,it.pb,it.half);if(cols.length)list.push({cols:cols,gap:it.t==='tab'});});const seq=[];let u=0;list.forEach(cl=>{cl.cols.forEach(col=>{if(col.length)seq.push({u:u,m:col});u++;});if(cl.gap)u++;});return{seq:seq,endU:u,list:list};}
+function auSeqOf(items){const list=[];(items||[]).forEach(it=>{const cols=it.t==='tab'?tabToCols(it.txt):barCols(it.name,it.pat,it.pb,it.half);if(cols.length)list.push({cols:cols,gap:it.t==='tab'});});const seq=[];let u=0;list.forEach(cl=>{cl.cols.forEach(col=>{if(col.length)seq.push({u:u,m:col,d:col.d});u++;});if(cl.gap)u++;});return{seq:seq,endU:u,list:list};}
 function auResyncG(){
   if(!AU.playing||AU.solo||!AU.seq||!AU.base||!AU.ctx||!AU.chU)return;
   const items=S.armoPlay||[],sg=auSig(items);if(sg===AU.sig)return;
@@ -1743,6 +1754,13 @@ function bind(){
      upd();
    });
    setInterval(upd,700);upd();})();
+  (function(){const sel=$('#toqSel'),box=$('#rasgBox');if(!sel||!box)return;
+   const SYM={d:'↓',u:'↑',x:'✋','.':'·'},NEXT={d:'u',u:'x',x:'.','.':'d'};
+   function sync(){const o=armoOpts();const ras=o.pat==='ras';if(document.activeElement!==sel)sel.value=ras?'ras':'auto';
+     box.style.display=ras?'inline-flex':'none';box.style.gap='.2rem';box.style.alignItems='center';
+     if(ras){const g=rasgGrid().join('');if(box.dataset.g!==g){box.dataset.g=g;box.innerHTML=g.split('').map((c,i)=>'<button class="btn" data-ri="'+i+'" title="Golpe '+(i+1)+': tocá para cambiar (↓ abajo, ↑ arriba, ✋ chasquido, · silencio)" style="min-width:34px;padding:.3rem .35rem">'+SYM[c]+'</button>').join('');}}}
+   box.addEventListener('click',e=>{const b=e.target.closest('[data-ri]');if(!b)return;const g=rasgGrid();const i=+b.dataset.ri;g[i]=NEXT[g[i]];const o=Object.assign({},S.prefs.armo||{});o.rasg=g.join('');S.prefs.armo=o;save();renderSong();sync();});
+   setInterval(sync,700);sync();})();
   on('#tbToggle','click',()=>$('#toolbar').classList.toggle('open'));
   on('#vClose','click',()=>$('#viewer').classList.remove('open'));
   const q=()=>encodeURIComponent(($('#qExt').value||'').trim());
