@@ -29,7 +29,7 @@ header#top{color:var(--perg);display:flex;align-items:center;gap:.6rem;padding:.
 #brand small{display:block;font:italic .7rem Georgia,serif;letter-spacing:.05em;color:#cdb892;margin-top:.2rem}
 header .sp{flex:1}
 .tbquick{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.1rem 0 .3rem}
-@media(max-width:700px){#brand small{display:none}.tbquick .btn{flex:1 1 0;padding:.4rem .3rem;font-size:.92rem}}
+@media(max-width:700px){#brand small{display:none}.tbquick{flex-wrap:nowrap;gap:.25rem}.tbquick .btn{flex:1 1 0;min-width:0;padding:.4rem .15rem;font-size:.78rem;white-space:nowrap}.tbquick #btnMore{flex:0 0 auto;padding:.4rem .5rem;margin-left:0}.toolbar{padding:.3rem .4rem}.tbrow{gap:.25rem;margin:.1rem 0}.tbrow .grp{padding:.1rem .2rem;gap:.15rem}.tbrow .btn{font-size:.8rem;padding:.3rem .4rem;min-height:36px}#asSpeed{width:70px!important}#moreMenu{top:2.6rem;right:.3rem}}
 #layout{display:grid;grid-template-columns:270px minmax(0,1fr) 310px;align-items:start}
 #side,#viewer{position:sticky;top:0;height:100vh;overflow:auto;background:#33200f;color:var(--perg);padding:.7rem}
 #viewer{background:#2f1d0e;border-left:2px solid #1f120a}
@@ -44,6 +44,12 @@ header .sp{flex:1}
 .tag{display:inline-block;background:#1f120a;border-radius:4px;padding:0 .35rem;margin-right:.25rem;font-size:.72rem;color:var(--oro)}
 #main{min-width:0;background:var(--perg2)}
 .toolbar{position:sticky;top:0;z-index:20;color:var(--perg);padding:.45rem .6rem;border-bottom:3px solid #1f120a;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+#moreMenu{position:absolute;right:.5rem;top:2.9rem;z-index:40;background:#3a2414;border:2px solid var(--oro);border-radius:10px;padding:.5rem;box-shadow:0 8px 20px rgba(0,0,0,.55);min-width:min(92vw,330px)}
+#moreMenu[hidden]{display:none}
+#moreMenu .mrow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.3rem 0}
+#moreMenu .mrow .btn{flex:1 1 auto}
+#moreMenu label{font-size:.8rem;color:#cdb892}
+.tbquick #btnMore{margin-left:auto}
 .tbrow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.2rem 0}
 .tbrow .grp{display:flex;gap:.25rem;align-items:center;flex-wrap:wrap;padding:.15rem .35rem;border-radius:9px;background:rgba(0,0,0,.18)}
 .grp label{font-size:.72rem;color:#cdb892}
@@ -165,9 +171,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
  #viewer .vx{display:block;float:right}
  #viewer .vbox{display:grid;grid-template-columns:150px 1fr;gap:.6rem}
  #viewer .vbox h3,#viewer .vbox .vtop{grid-column:1/-1}
- #tbToggle{display:flex}
- .toolbar .tbbody{display:none}
- .toolbar.open .tbbody{display:block}
+ .toolbar .tbrow .btn{padding:.35rem .45rem}
  #head h1{font-size:1.4rem}
  #sheet{padding:.6rem .7rem}
  #head,.extra{padding-left:.7rem;padding-right:.7rem}
@@ -211,7 +215,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <body>
 <header id="top" class="wood">
  <button class="btn" id="btnMenu" aria-label="Repertorio">☰ Repertorio</button>
- <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v22l</small></div>
+ <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v23</small></div>
  <span class="sp"></span>
  <button class="btn acc" id="btnFind">🔎 Buscar canción</button>
  <button class="btn acc" id="btnAdd">➕ Agregar Tema</button>
@@ -232,27 +236,17 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
  </aside>
  <section id="main">
   <div class="toolbar wood" id="toolbar">
-   <div class="tbquick"><button class="btn" id="mFogon" title="Armonización automática, simple para cantar en el fogón">🔥 Fogón</button><button class="btn" id="mMaestro" title="Armonización completa">🎼 Maestro</button><button class="btn" id="mArmo" title="Suma bajos de paso, arpegios, intro y escala">✨ Armonización</button><button class="btn" id="btnClean">A4 · Vista limpia</button><button class="btn" id="mFav" title="Marcar como favorita">☆ Favorita</button></div>
-   <button class="btn" id="tbToggle"><span>🎛 Herramientas</span><span id="tbKey"></span></button>
+   <div class="tbquick"><button class="btn" id="mFogon" title="Armonización automática, simple para cantar en el fogón">🔥 Fogón</button><button class="btn" id="mMaestro" title="Armonización completa">🎼 Maestro</button><button class="btn" id="mArmo" title="Suma bajos de paso, arpegios, intro y escala">✨ Armonización</button><button class="btn" id="btnMore" aria-haspopup="true" aria-expanded="false" title="Más herramientas">☰ Más</button></div>
+   <button class="btn" id="tbToggle" style="display:none!important"><span>🎛 Herramientas</span><span id="tbKey"></span></button>
    <div class="tbbody">
     <div class="tbrow">
      <div class="grp">
-      <button class="btn" data-tr="-2" title="Bajar un tono">-1</button>
       <button class="btn" data-tr="-1" title="Bajar medio tono">-½</button>
       <div id="keyShow">—<i></i></div>
       <button class="btn" data-tr="1" title="Subir medio tono">+½</button>
-      <button class="btn" data-tr="2" title="Subir un tono">+1</button>
-     </div>
-     <div class="grp">
-      <label for="keySel">Tono</label>
-      <select class="inp" id="keySel" style="min-height:36px"></select>
-      <input class="inp" id="keyIn" placeholder="F#, Bbm, sol…" size="9" maxlength="10" style="min-height:36px" title="Escribí el tono destino y Enter">
-      <button class="btn" id="btnReset">Reset</button>
       <button class="btn acc" id="btnSaveKey">💾 Guardar Tono</button>
       <span id="unsaved"></span>
      </div>
-    </div>
-    <div class="tbrow">
      <div class="grp">
       <button class="btn" id="fMinus">A-</button>
       <button class="btn" id="fPlus">A+</button>
@@ -262,11 +256,13 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
       <input type="range" id="asSpeed" min="5" max="120" value="30" style="width:110px" aria-label="Velocidad">
       <button class="btn" id="asTop" title="Volver arriba">↺</button>
      </div>
-     <div class="grp">
-      <button class="btn" id="btnEdit">✏️ Editar Letra / Acordes</button>
-      <button class="btn dng" id="btnDel" title="Borrar tema">🗑</button>
-     </div>
     </div>
+   </div>
+   <div id="moreMenu" role="menu" hidden>
+    <div class="mrow"><button class="btn" data-tr="-2" title="Bajar un tono">-1</button><button class="btn" data-tr="2" title="Subir un tono">+1</button><button class="btn" id="btnReset">Reset tono</button></div>
+    <div class="mrow"><label for="keySel">Tono</label><select class="inp" id="keySel" style="min-height:36px"></select><input class="inp" id="keyIn" placeholder="F#, Bbm, sol…" size="9" maxlength="10" style="min-height:36px" title="Escribí el tono destino y Enter"></div>
+    <div class="mrow"><button class="btn" id="btnClean">A4 · Vista limpia</button><button class="btn" id="mFav" title="Marcar como favorita">☆ Favorita</button></div>
+    <div class="mrow"><button class="btn" id="btnEdit">✏️ Editar Letra / Acordes</button><button class="btn dng" id="btnDel" title="Borrar tema">🗑 Borrar</button></div>
    </div>
   </div>
   <div id="empty" style="display:none">Todavía no hay temas. Tocá <b>➕ Agregar Tema</b> y pegá una letra con acordes (LaCuerda, Cifra Club, Ultimate Guitar).</div>
@@ -1696,6 +1692,14 @@ function bind(){
   on('#btnClean','click',()=>{document.body.classList.add('clean');});
   on('#cbExit','click',()=>{document.body.classList.remove('clean');$('#cbTip').classList.remove('on');});
   on('#cbPrint','click',()=>window.print());
+  (function(){const mm=$('#moreMenu'),bm=$('#btnMore');if(!mm||!bm)return;
+   const close=()=>{mm.hidden=true;bm.setAttribute('aria-expanded','false');};
+   bm.addEventListener('click',e=>{e.stopPropagation();mm.hidden=!mm.hidden;bm.setAttribute('aria-expanded',String(!mm.hidden));});
+   mm.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(close,0);});
+   mm.addEventListener('change',e=>{if(e.target.id==='keySel')close();});
+   mm.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='keyIn')setTimeout(close,0);});
+   document.addEventListener('click',e=>{if(!mm.hidden&&!e.target.closest('#moreMenu'))close();});
+   document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});})();
   on('#tbToggle','click',()=>$('#toolbar').classList.toggle('open'));
   on('#vClose','click',()=>$('#viewer').classList.remove('open'));
   const q=()=>encodeURIComponent(($('#qExt').value||'').trim());
