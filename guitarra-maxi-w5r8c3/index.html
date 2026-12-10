@@ -79,7 +79,6 @@ pre.tab{position:relative}
 .btn.play{background:#1d5e2a;border-color:#1d5e2a;color:#fff;font-weight:700}
 body.hasplayer{padding-bottom:74px}
 body.hasplayer #toast{bottom:5.5rem}
-body.clean #player{display:none!important}
 .arrbar{background:#fff7e6;border:1px solid #c9a97a;border-radius:8px;padding:.35rem .5rem;margin:.4rem 0}
 .arrbar .arh{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
 .arrbar .tmp{margin-left:auto;display:inline-flex;gap:.35rem;align-items:center;font-size:.92rem}
@@ -141,7 +140,20 @@ body.clean #layout{display:block}
 #cbTip svg{width:110px;height:auto;display:block}
 body.clean #cbTip.on{display:block}
 body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
-@media screen{ body.clean #sheet{font-size:var(--cfs,var(--fs))} body.clean #sheet pre.tab,body.clean #sheet .fill .tab{font-size:calc(var(--cfs,var(--fs))*.58)} }
+@media screen{
+ body.clean{background:#e9dfc8}
+ body.clean #layout{max-width:64rem;margin:0 auto;padding:.8rem .8rem 1rem}
+ body.clean #head{text-align:center;background:transparent;border:0;box-shadow:none}
+ body.clean #head .arrbar{text-align:left;max-width:100%}
+ body.clean #sheet{font-size:clamp(17px,1.5vw,23px);line-height:1.2;text-align:center;padding:1.2rem 1.4rem 1.6rem;border-radius:12px;box-shadow:0 2px 14px rgba(60,40,15,.18)}
+ body.clean #sheet .ln.cl{display:block;margin-top:.8em}
+ body.clean #sheet .ln.sec{display:block;border-bottom:0;margin:1.1em 0 .3em;padding:0;color:#7a5530;letter-spacing:.14em}
+ body.clean #sheet .ln.blank{height:.6em}
+ body.clean #sheet pre.tab{display:block;width:fit-content;max-width:100%;margin:.4rem auto;text-align:left;font-size:clamp(13px,1.1vw,16px)}
+ body.clean #sheet .fill{text-align:left}
+ body.clean #sheet .fill summary{text-align:left}
+ body.clean .extra{max-width:100%}
+}
 .srch{display:flex;gap:.3rem;flex-wrap:wrap}
 .srch input{flex:1 1 100%}
 @media (max-width:900px){
@@ -199,7 +211,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <body>
 <header id="top" class="wood">
  <button class="btn" id="btnMenu" aria-label="Repertorio">☰ Repertorio</button>
- <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v22j</small></div>
+ <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v22k</small></div>
  <span class="sp"></span>
  <button class="btn acc" id="btnFind">🔎 Buscar canción</button>
  <button class="btn acc" id="btnAdd">➕ Agregar Tema</button>
@@ -1443,18 +1455,6 @@ function keyInfo(song,tr){
   const fl=keyFlats(pc,k.minor);
   return{origPc:k.pc,minor:k.minor,pc:pc,fl:fl,name:tr?keyName(pc,k.minor):song.key,orig:song.key};
 }
-function cleanFit(){
-  const sh=document.getElementById('sheet');if(!sh)return;
-  sh.style.removeProperty('--cfs');
-  if(!document.body.classList.contains('clean'))return;
-  const f0=parseFloat(getComputedStyle(sh).fontSize)||18;
-  let mw=0;
-  sh.querySelectorAll(':scope>.ln').forEach(e=>{try{const r=document.createRange();r.selectNodeContents(e);const w=r.getBoundingClientRect().width;if(w>mw)mw=w;}catch(x){}});
-  if(!(mw>0))return;
-  const cs=getComputedStyle(sh);const avail=sh.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0);
-  let f=f0*(avail*0.94)/mw;f=Math.max(f0,Math.min(44,f));
-  sh.style.setProperty('--cfs',f.toFixed(1)+'px');
-}
 function renderModel(model,n,fl,ex){
   let h='';let ci=0;
   model.forEach((L,li)=>{
@@ -1511,7 +1511,7 @@ function renderSong(){
   window.__arr=(S.mode==='armo')?armoArr(s,sm,ki):null;
   $('#sheet').style.setProperty('--fs',S.prefs.fs+'px');
   const exm=(S.mode==='armo')?armoInline(s,sm,ki):null;
-  $('#sheet').innerHTML=renderModel(sm.model,S.tr,ki.fl,exm);cleanFit();
+  $('#sheet').innerHTML=renderModel(sm.model,S.tr,ki.fl,exm);
   $('#head').innerHTML='<h1>'+esc(s.title||'(sin título)')+'</h1><div class="meta">'+esc(s.author||'Autor sin cargar')+(s.genre?' · '+esc(s.genre):'')+(s.meter?' · '+esc(s.meter):'')+' · <b>'+(S.mode==='armo'?'Versión Armonización':S.mode==='maestro'?'Versión Maestro':'Versión Fogón')+'</b>'+'</div>';
   if(S.mode==='armo')$('#head').insertAdjacentHTML('beforeend',armoBarHtml(s,ki));
   $('#keyShow').innerHTML=esc(ki.name)+'<i>orig. '+esc(ki.orig)+'</i>';
@@ -1692,8 +1692,8 @@ function bind(){
     S.songs=S.songs.filter(x=>x.id!==s.id);S.del[s.id]=Date.now();
     S.sel=S.songs[0]?S.songs[0].id:null;if(S.sel)selectSong(S.sel);else{save();renderAll();}
   });
-  on('#btnClean','click',()=>{document.body.classList.add('clean');cleanFit();});window.addEventListener('resize',cleanFit);
-  on('#cbExit','click',()=>{document.body.classList.remove('clean');cleanFit();$('#cbTip').classList.remove('on');});
+  on('#btnClean','click',()=>{document.body.classList.add('clean');});
+  on('#cbExit','click',()=>{document.body.classList.remove('clean');$('#cbTip').classList.remove('on');});
   on('#cbPrint','click',()=>window.print());
   on('#tbToggle','click',()=>$('#toolbar').classList.toggle('open'));
   on('#vClose','click',()=>$('#viewer').classList.remove('open'));
