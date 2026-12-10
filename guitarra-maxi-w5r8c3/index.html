@@ -218,7 +218,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <body>
 <header id="top" class="wood">
  <button class="btn" id="btnMenu" aria-label="Repertorio">☰ Repertorio</button>
- <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v25</small></div>
+ <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v26</small></div>
  <span class="sp"></span>
  <button class="btn acc" id="btnFind">🔎 Buscar canción</button>
  <button class="btn acc" id="btnAdd">➕ Agregar Tema</button>
@@ -282,7 +282,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <div id="cbTip"></div><div id="cleanbar"><button class="btn acc" id="cbPrint">🖨 Imprimir</button><button class="btn" id="cbExit">✕ Salir</button></div>
 
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
-<div id="player" class="noprint"><button class="btn play" id="mPlay" title="Escuchar el tema desde donde quedó (o desde el acorde que tocaste)">▶ Escuchar</button><button class="btn" id="mStop" title="Parar">⏹ Parar</button><button class="btn" id="mHome" title="Volver al principio del tema">⏮ Inicio</button><label class="tmp" id="nowLbl" title="Mostrar el dibujo de cada acorde mientras suena"><input type="checkbox" id="nowChk"> 🎸 Ver acordes</label><label class="tmp" title="Notas por minuto: izquierda más lento, derecha más rápido">Tempo <input id="npmNum" type="number" min="60" max="480" step="10" value="200" inputmode="numeric" data-ao="npm" style="width:4.6em"> <input id="npmSl" type="range" min="80" max="360" step="10" value="200" data-ao="npm"></label></div>
+<div id="player" class="noprint"><button class="btn play" id="mPlay" title="Escuchar el tema desde donde quedó (o desde el acorde que tocaste)">▶ Escuchar</button><button class="btn" id="mStop" title="Parar">⏹ Parar</button><button class="btn" id="mHome" title="Volver al principio del tema">⏮ Inicio</button><button class="btn" id="tapTempo" title="Tocá este botón al ritmo con que cambian los acordes de la canción real (3 toques o más). La app copia ese ritmo">👆 Marcar</button><span id="tapInfo" class="tmp" style="font-size:.85rem"></span><label class="tmp" id="nowLbl" title="Mostrar el dibujo de cada acorde mientras suena"><input type="checkbox" id="nowChk"> 🎸 Ver acordes</label><label class="tmp" title="Notas por minuto: izquierda más lento, derecha más rápido">Tempo <input id="npmNum" type="number" min="60" max="480" step="10" value="200" inputmode="numeric" data-ao="npm" style="width:4.6em"> <input id="npmSl" type="range" min="80" max="360" step="10" value="200" data-ao="npm"></label></div>
 <div id="nowChord" class="noprint" style="display:none"></div>
 <div id="toast"></div>
 
@@ -1727,6 +1727,22 @@ function bind(){
    const sync=()=>{c.checked=auNowOn();};sync();
    c.addEventListener('change',()=>{S.prefs.nowChord=c.checked;try{save();}catch(e){}if(!c.checked){const n=document.getElementById('nowChord');if(n)n.style.display='none';try{if(S.pin)showChord(S.pin,true);}catch(e){}}else if(AU.playing&&AU.base){auHiLast=null;}});
    setTimeout(sync,600);})();
+  (function(){const b=$('#tapTempo'),inf=$('#tapInfo');if(!b)return;
+   let taps=[];
+   const L=()=>{try{const it=(S.armoPlay||[]).find(x=>x.t==='bar');if(it){const c=barCols(it.name,it.pat,it.pb);if(c&&c.length)return c.length;}}catch(e){}return 8;};
+   const cur_npm=()=>{const n=$('#npmNum');return Math.round(+(n&&n.value)||200);};
+   const upd=()=>{if(!inf)return;const l=L(),n=cur_npm();inf.textContent='1 acorde = '+(l*60/n).toFixed(1).replace('.',',')+' s';};
+   b.addEventListener('click',()=>{
+     const now=Date.now();if(taps.length&&now-taps[taps.length-1]>3500)taps=[];
+     taps.push(now);if(taps.length>6)taps.shift();
+     if(taps.length<3){if(inf)inf.textContent='seguí tocando… ('+taps.length+')';return;}
+     let sum=0;for(let i=1;i<taps.length;i++)sum+=taps[i]-taps[i-1];
+     const sec=sum/(taps.length-1)/1000;
+     const nv=Math.max(60,Math.min(480,Math.round(L()*60/sec)));
+     const nm=$('#npmNum');if(nm){nm.value=nv;nm.dispatchEvent(new Event('input',{bubbles:true}));nm.dispatchEvent(new Event('change',{bubbles:true}));}
+     upd();
+   });
+   setInterval(upd,700);upd();})();
   on('#tbToggle','click',()=>$('#toolbar').classList.toggle('open'));
   on('#vClose','click',()=>$('#viewer').classList.remove('open'));
   const q=()=>encodeURIComponent(($('#qExt').value||'').trim());
