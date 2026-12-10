@@ -211,7 +211,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <body>
 <header id="top" class="wood">
  <button class="btn" id="btnMenu" aria-label="Repertorio">☰ Repertorio</button>
- <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v22k</small></div>
+ <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v22l</small></div>
  <span class="sp"></span>
  <button class="btn acc" id="btnFind">🔎 Buscar canción</button>
  <button class="btn acc" id="btnAdd">➕ Agregar Tema</button>
@@ -1175,6 +1175,7 @@ function armoBarHtml(s,ki){
   let h='<div class="arrbar noprint"><div class="arh"><b>🎨 Arreglar</b> <button class="btn sm" data-arrall="1">Todas</button> <button class="btn sm" data-arrall="0">Ninguna</button>'
    +' <label class="tmp" title="Mostrar los rellenos escritos entre estrofas (suenan igual aunque estén ocultos)"><input type="checkbox" data-ao="verRell"'+(o.verRell?' checked':'')+'> Ver arreglos disponibles</label>'
    +' <label class="tmp" style="margin-left:.5rem" title="Notas graves de paso entre acordes: tildá o destildá"><input type="checkbox" data-ao="bajos"'+(o.bajos?' checked':'')+'> ♪ Bajos de paso</label>'
+   +' <label class="tmp" style="margin-left:.5rem" title="Empezar el tema con la intro (el punteo). Destildala para escuchar directo los acordes"><input type="checkbox" data-ao="intro"'+(o.intro?' checked':'')+'> 🎼 Intro</label>'
    +' </div>';{const sl=document.getElementById('npmSl'),nv=document.getElementById('npmNum');if(sl)sl.value=npm;if(nv&&document.activeElement!==nv)nv.value=npm;}
   if(!A.order.length)return h+'<div class="hint">En este tema no hay ideas para sugerir.</div></div>';
   h+='<div class="chips">';
@@ -1714,7 +1715,7 @@ function bind(){
   sheet.addEventListener('mouseout',e=>{if(e.target.closest('.ch[data-c]'))hideTip();});
   document.addEventListener('click',e=>{if(!document.body.classList.contains('clean'))return;const c=e.target.closest('#sheet .ch[data-c]');if(c)showTip(c);else hideTip();});
   sheet.addEventListener('mouseout',e=>{const c=e.target.closest('.ch[data-c]');if(c&&S.pin&&window.matchMedia('(hover:hover)').matches)showChord(S.pin,true);});
-  sheet.addEventListener('click',e=>{const c=e.target.closest('.ch[data-c]');if(!c)return;S.pin=c.dataset.c;showChord(S.pin);markPin();if(S.mode==='armo'){const sg=cur();if(sg&&AU.sid!==sg.id){AU.sid=sg.id;AU.resU=0;}if(AU.playing&&!AU.solo&&c.dataset.i!=null){const mp=auUMap(S.armoPlay||[]);const fu=mp[+c.dataset.i];if(fu!=null){document.querySelectorAll('.ch.pos').forEach(e=>e.classList.remove('pos'));AU.resU=fu;auPlaySong(S.armoPlay||[],fu);return;}}auSolo(c.dataset.c,c.dataset.i!=null?+c.dataset.i:null);}});
+  sheet.addEventListener('click',e=>{const c=e.target.closest('.ch[data-c]');if(!c)return;S.pin=c.dataset.c;showChord(S.pin);markPin();if(S.mode==='armo'){const sg=cur();if(sg&&AU.sid!==sg.id){AU.sid=sg.id;AU.resU=0;}if(c.dataset.i!=null){const mp=auUMap(S.armoPlay||[]);const fu=mp[+c.dataset.i];if(fu!=null){document.querySelectorAll('.ch.pos').forEach(e=>e.classList.remove('pos'));AU.resU=fu;auPlaySong(S.armoPlay||[],fu);return;}}auSolo(c.dataset.c,c.dataset.i!=null?+c.dataset.i:null);}});
   $('#extra').addEventListener('click',e=>{const c=e.target.closest('.card[data-c]');if(!c)return;S.pin=c.dataset.c;showChord(S.pin);markPin();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();document.body.classList.remove('clean');closeSide();$('#viewer').classList.remove('open');}});
 }
