@@ -218,7 +218,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <body>
 <header id="top" class="wood">
  <button class="btn" id="btnMenu" aria-label="Repertorio">☰ Repertorio</button>
- <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v27</small></div>
+ <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v28</small></div>
  <span class="sp"></span>
  <button class="btn acc" id="btnFind">🔎 Buscar canción</button>
  <button class="btn acc" id="btnAdd">➕ Agregar Tema</button>
@@ -585,7 +585,7 @@ const PATS={
  val:{n:'Vals 3/4 · bajo y dos golpes',ev:[['B'],['g','b','e'],['g','b','e']]},
  ras:{n:'Rasguido (chamamé 6/8)',ev:[[],[],[],[],[],[]]}
 };
-function rasgGrid(){let v=String(armoOpts().rasg||'dudxd.').toLowerCase().replace(/[^dux.]/g,'');while(v.length<6)v+='.';return v.slice(0,6).split('');}
+function rasgGrid(){let v=String(armoOpts().rasg||'dudud.').toLowerCase().replace(/[^dux.]/g,'');while(v.length<6)v+='.';return v.slice(0,6).split('');}
 function patFor(song,o){
   if(o.pat&&o.pat!=='auto'&&PATS[o.pat])return o.pat;
   const m=(song.meter||'').replace(/\s/g,'');
