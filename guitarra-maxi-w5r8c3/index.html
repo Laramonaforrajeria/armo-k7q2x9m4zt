@@ -218,7 +218,7 @@ body.clean #sheet,body.clean #head,body.clean .extra{background:#fff}
 <body>
 <header id="top" class="wood">
  <button class="btn" id="btnMenu" aria-label="Repertorio">☰ Repertorio</button>
- <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v29</small></div>
+ <div id="brand">ARMONIZADOR<small>atril silencioso para guitarra criolla · v30</small></div>
  <span class="sp"></span>
  <button class="btn acc" id="btnFind">🔎 Buscar canción</button>
  <button class="btn acc" id="btnAdd">➕ Agregar Tema</button>
@@ -578,7 +578,7 @@ function maestrize(list){
 /* ===== ARMONIZACIÓN: bajos de paso, arpegios, intro y escala (todo por reglas, sin internet) ===== */
 const OPEN_MIDI=[40,45,50,55,59,64];
 const ARMO_DEF={bajos:true,arp:true,intro:true,relleno:true,verRell:false,pat:'auto',vel:'normal'};
-function armoOpts(){return Object.assign({},ARMO_DEF,S.prefs.armo||{});}
+function armoOpts(){const o=Object.assign({},ARMO_DEF,S.prefs.armo||{});try{const sg=cur();if(sg&&sg.npm>=60&&sg.npm<=480)o.npm=String(sg.npm);}catch(e){}return o;}
 const PATS={
  bal:{n:'Balada 4/4 · ocho notas',ev:[['B'],['g'],['b'],['g'],['B2'],['g'],['b'],['g']]},
  fol:{n:'Folclore 6/8 · p-i-m-a-m-i',ev:[['B'],['g'],['b'],['e'],['b'],['g']]},
@@ -767,10 +767,10 @@ function tabToCols(txt){
   });
   return cols;
 }
-function barCols(name,pat,pb,half){
+function barCols(name,pat,pb,half,sp){
   const a=arpegioFor(name,pat);if(!a)return[];
-  const cols=(half?a.cols.slice(0,Math.max(2,Math.ceil(a.cols.length/2))):a.cols).map(col=>{const m=[];col.forEach((f,si)=>{if(f!=null)m.push(OPEN_MIDI[si]+f);});return m;});
-  if(pat==='ras'){const g=rasgGrid();cols.forEach((c,i)=>{c.d=g[i%6];});return cols;}
+  const cols=(pat==='ras'?(half?a.cols.slice(4):(sp?a.cols.slice(0,4):a.cols)):(half?a.cols.slice(0,Math.max(2,Math.ceil(a.cols.length/2))):a.cols)).map(col=>{const m=[];col.forEach((f,si)=>{if(f!=null)m.push(OPEN_MIDI[si]+f);});return m;});
+  if(pat==='ras'){const g=rasgGrid(),off=half?4:0;cols.forEach((c,i)=>{c.d=g[(i+off)%6];});return cols;}
   if(pb!=null){const bp=bassPos(pb),si={6:0,5:1,4:2}[bp.str];cols[cols.length-1]=[OPEN_MIDI[si]+bp.fr];}
   return cols;
 }
@@ -822,18 +822,18 @@ function auRun(colsList,fromU,solo){
 function auPlayTab(txt){const cols=tabToCols(txt);if(!cols.length){toast('No encontré notas para tocar en ese bloque.');return;}auRun([{cols:cols}],0,true);}
 function auPlaySong(items,fromU){
   const list=[];
-  (items||[]).forEach(it=>{const cols=it.t==='tab'?tabToCols(it.txt):barCols(it.name,it.pat,it.pb,it.half);if(cols.length)list.push({cols:cols,gap:it.t==='tab'});});
+  (items||[]).forEach(it=>{const cols=it.t==='tab'?tabToCols(it.txt):barCols(it.name,it.pat,it.pb,it.half,it.sp);if(cols.length)list.push({cols:cols,gap:it.t==='tab'});});
   if(!list.length){toast('No hay nada para tocar en este tema.');return;}
   AU.chU=auUMap(items);AU.sig=auSig(items);
   auRun(list,fromU);
 }
 function auUMap(items){
   const m={};let u=0;
-  (items||[]).forEach(it=>{const cols=it.t==='tab'?tabToCols(it.txt):barCols(it.name,it.pat,it.pb,it.half);if(!cols.length)return;if(it.ci!=null&&m[it.ci]==null)m[it.ci]=u;u+=cols.length;if(it.t==='tab')u++;});
+  (items||[]).forEach(it=>{const cols=it.t==='tab'?tabToCols(it.txt):barCols(it.name,it.pat,it.pb,it.half,it.sp);if(!cols.length)return;if(it.ci!=null&&m[it.ci]==null)m[it.ci]=u;u+=cols.length;if(it.t==='tab')u++;});
   return m;
 }
-function auSig(items){return JSON.stringify((items||[]).map(it=>[it.t,it.name,it.pb,it.half,it.txt&&it.txt.length]));}
-function auSeqOf(items){const list=[];(items||[]).forEach(it=>{const cols=it.t==='tab'?tabToCols(it.txt):barCols(it.name,it.pat,it.pb,it.half);if(cols.length)list.push({cols:cols,gap:it.t==='tab'});});const seq=[];let u=0;list.forEach(cl=>{cl.cols.forEach(col=>{if(col.length)seq.push({u:u,m:col,d:col.d});u++;});if(cl.gap)u++;});return{seq:seq,endU:u,list:list};}
+function auSig(items){return JSON.stringify((items||[]).map(it=>[it.t,it.name,it.pb,it.half,it.sp,it.txt&&it.txt.length]));}
+function auSeqOf(items){const list=[];(items||[]).forEach(it=>{const cols=it.t==='tab'?tabToCols(it.txt):barCols(it.name,it.pat,it.pb,it.half,it.sp);if(cols.length)list.push({cols:cols,gap:it.t==='tab'});});const seq=[];let u=0;list.forEach(cl=>{cl.cols.forEach(col=>{if(col.length)seq.push({u:u,m:col,d:col.d});u++;});if(cl.gap)u++;});return{seq:seq,endU:u,list:list};}
 function auResyncG(){
   if(!AU.playing||AU.solo||!AU.seq||!AU.base||!AU.ctx||!AU.chU)return;
   const items=S.armoPlay||[],sg=auSig(items);if(sg===AU.sig)return;
@@ -878,7 +878,7 @@ function auTabHi(){
     const u=AU.base.u+(AU.ctx.currentTime-AU.base.t)/AU.base.ed;
     if(AU.solo){if(AU.soloTab)target={key:AU.soloTab.key,txt:AU.soloTab.txt,g:Math.floor(u+0.001)};}
     else{
-      if(AU._tsig!==AU.sig||!AU._tmap){let uu=0;AU._tmap=[];(S.armoPlay||[]).forEach(it=>{const cols=it.t==='tab'?tabToCols(it.txt):barCols(it.name,it.pat,it.pb,it.half);if(!cols.length)return;if(it.t==='tab')AU._tmap.push({key:it.key,txt:it.txt,u0:uu,u1:uu+cols.length});uu+=cols.length;if(it.t==='tab')uu++;});AU._tsig=AU.sig;}
+      if(AU._tsig!==AU.sig||!AU._tmap){let uu=0;AU._tmap=[];(S.armoPlay||[]).forEach(it=>{const cols=it.t==='tab'?tabToCols(it.txt):barCols(it.name,it.pat,it.pb,it.half,it.sp);if(!cols.length)return;if(it.t==='tab')AU._tmap.push({key:it.key,txt:it.txt,u0:uu,u1:uu+cols.length});uu+=cols.length;if(it.t==='tab')uu++;});AU._tsig=AU.sig;}
       const it=AU._tmap.find(x=>u>=x.u0-0.001&&u<x.u1);
       if(it)target={key:it.key,txt:it.txt,g:Math.floor(u-it.u0+0.001)};
     }
@@ -1088,7 +1088,7 @@ function armoInline(s,sm,ki){
   const model=sm.model,segIdx=new Map();list.forEach((c,i)=>segIdx.set(c,i));
   for(let li=0;li<model.length;li++){
     const L=model[li];
-    if(L.t==='cl'){L.s.forEach(g=>{if(g.c&&!g.mk&&segIdx.has(g)){const i=segIdx.get(g);last=names[i];ex.play.push({t:'bar',name:names[i],pat:pat,pb:(g.pbp!=null?g.pbp:null),ci:i});if(g.ins)ex.play.push({t:'bar',name:g.ins,pat:pat,pb:null,half:true});}});}
+    if(L.t==='cl'){L.s.forEach(g=>{if(g.c&&!g.mk&&segIdx.has(g)){const i=segIdx.get(g);last=names[i];ex.play.push({t:'bar',name:names[i],pat:pat,pb:(g.pbp!=null?g.pbp:null),ci:i,sp:!!(g.ins&&pat==='ras')});if(g.ins)ex.play.push({t:'bar',name:g.ins,pat:pat,pb:null,half:true});}});}
     if(o.relleno&&es){
       const nx=model[li+1];
       const isLine=(L.t==='cl'||L.t==='txt')&&(L.t==='cl'||(L.x||'').trim());
@@ -1706,10 +1706,10 @@ function bind(){
       S.edKey=null;save();renderSong();toast('✔ Guardado en este tema.');return;}
     if(t.dataset.edauto){const k=t.dataset.edauto;if(s.armoEd)delete s.armoEd[k];if(s.armoEdTr)delete s.armoEdTr[k];s.upd=Date.now();S.edKey=null;save();renderSong();}
   });
-  document.addEventListener('input',e=>{const t=e.target.closest('[data-ao="npm"]');if(t){let nv=Math.round(+t.value);if(t.type==='number'){if(!(nv>0))return;nv=Math.max(60,Math.min(480,nv));}const sl=$('#npmSl'),nm=$('#npmNum');if(sl&&t!==sl)sl.value=nv;if(nm&&t!==nm)nm.value=nv;const o=Object.assign({},S.prefs.armo||{});o.npm=String(nv);S.prefs.armo=o;auRetime();}});
+  document.addEventListener('input',e=>{const t=e.target.closest('[data-ao="npm"]');if(t){let nv=Math.round(+t.value);if(t.type==='number'){if(!(nv>0))return;nv=Math.max(60,Math.min(480,nv));}const sl=$('#npmSl'),nm=$('#npmNum');if(sl&&t!==sl)sl.value=nv;if(nm&&t!==nm)nm.value=nv;const o=Object.assign({},S.prefs.armo||{});o.npm=String(nv);S.prefs.armo=o;try{const sg=cur();if(sg)sg.npm=nv;}catch(e){}auRetime();}});
   document.addEventListener('change',e=>{const t=e.target.closest('[data-arr]');if(!t)return;const s=cur();if(!s)return;s.arr=Object.assign({},s.arr||{});if(t.checked)s.arr[t.dataset.arr]=1;else delete s.arr[t.dataset.arr];s.upd=Date.now();save();renderSong();});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-arrall]');if(!b)return;const s=cur();if(!s||!window.__arr)return;const nt=Object.keys(s.arr||{}).length;if(nt>0&&!window.confirm((b.dataset.arrall==='1'?'¿Tildar TODAS las ideas?':'¿Destildar TODAS las ideas?')+'\n\nVas a perder lo que tildaste a mano ('+nt+' tildadas ahora). No se puede deshacer.'))return;s.arr={};if(b.dataset.arrall==='1')window.__arr.order.forEach(k=>{s.arr[k]=1;});s.upd=Date.now();save();renderSong();});
-  document.addEventListener('change',e=>{const t=e.target.closest('[data-ao]');if(!t)return;const o=Object.assign({},S.prefs.armo||{});o[t.dataset.ao]=(t.type==='checkbox')?t.checked:(t.dataset.ao==='npm'?String(Math.max(60,Math.min(480,Math.round(+t.value)||200))):t.value);if(t.dataset.ao==='npm')t.value=o.npm;S.prefs.armo=o;save();renderSong();});
+  document.addEventListener('change',e=>{const t=e.target.closest('[data-ao]');if(!t)return;const o=Object.assign({},S.prefs.armo||{});o[t.dataset.ao]=(t.type==='checkbox')?t.checked:(t.dataset.ao==='npm'?String(Math.max(60,Math.min(480,Math.round(+t.value)||200))):t.value);if(t.dataset.ao==='npm'){t.value=o.npm;try{const sg=cur();if(sg){sg.npm=+o.npm;sg.upd=Date.now();}}catch(e){}}S.prefs.armo=o;save();renderSong();});
   const fs=d=>{S.prefs.fs=Math.max(10,Math.min(44,S.prefs.fs+d));save();$('#sheet').style.setProperty('--fs',S.prefs.fs+'px');};
   on('#fMinus','click',()=>fs(-1.5));on('#fPlus','click',()=>fs(1.5));
   on('#asToggle','click',()=>{as.on?asStop():asStart();});
@@ -1740,9 +1740,9 @@ function bind(){
    setTimeout(sync,600);})();
   (function(){const b=$('#tapTempo'),inf=$('#tapInfo');if(!b)return;
    let taps=[];
-   const L=()=>{try{const it=(S.armoPlay||[]).find(x=>x.t==='bar');if(it){const c=barCols(it.name,it.pat,it.pb);if(c&&c.length)return c.length;}}catch(e){}return 8;};
+   const L=()=>{try{const it=(S.armoPlay||[]).find(x=>x.t==='bar');if(it){const c=barCols(it.name,it.pat,it.pb,false,false);if(c&&c.length)return c.length;}}catch(e){}return 8;};
    const cur_npm=()=>{const n=$('#npmNum');return Math.round(+(n&&n.value)||200);};
-   const upd=()=>{if(!inf)return;const l=L(),n=cur_npm();inf.textContent='1 acorde = '+(l*60/n).toFixed(1).replace('.',',')+' s';};
+   const upd=()=>{if(!inf)return;const l=L(),n=cur_npm();let sv='';try{const sg=cur();if(sg&&sg.npm)sv=' · 💾 guardado en esta obra';}catch(e){}inf.textContent='1 acorde = '+(l*60/n).toFixed(1).replace('.',',')+' s'+sv;};
    b.addEventListener('click',()=>{
      const now=Date.now();if(taps.length&&now-taps[taps.length-1]>3500)taps=[];
      taps.push(now);if(taps.length>6)taps.shift();
