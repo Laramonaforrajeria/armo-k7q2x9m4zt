@@ -1096,7 +1096,7 @@ function armoInline(s,sm,ki){
         let more=false;for(let j=li+2;j<model.length;j++){if(model[j].t==='cl'||(model[j].t==='txt'&&(model[j].x||'').trim())){more=true;break;}}
         if(more){
           const f=armoFill(last,es);
-          if(f){if(o.verRell)ex.after[li]='<div class="fill"><div class="fh">🎶 Relleno · sobre '+esc(last)+'</div>'+edBlock(s,'f'+k,f)+'</div>';ex.play.push({t:'tab',key:'f'+k,txt:(eds['f'+k]!=null?eds['f'+k]:f)});k++;}
+          if(f){if(o.verRell)ex.after[li]='<div class="fill"><div class="fh">🎶 Relleno · sobre '+esc(last)+'</div>'+edBlock(s,'f'+k,f)+'</div>';if(!(pat==='ras'&&eds['f'+k]==null))ex.play.push({t:'tab',key:'f'+k,txt:(eds['f'+k]!=null?eds['f'+k]:f)});k++;}
         }
       }
     }
